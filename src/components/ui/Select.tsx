@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { usePresence } from "@/src/hooks/usePresence";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faTimes, faCheck } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
@@ -44,6 +45,7 @@ export function Select({
   appendTo = null,
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { mounted: menuMounted, closing: menuClosing } = usePresence(isOpen);
   const [searchTerm, setSearchTerm] = useState("");
   const closeDropdown = () => {
     setIsOpen(false);
@@ -154,7 +156,7 @@ export function Select({
   const DropdownMenu = (
     <div
       ref={dropdownRef}
-      className={`select-dropdown ${isPortal ? "select-dropdown--portal" : ""}`}
+      className={`select-dropdown ${isPortal ? "select-dropdown--portal" : ""} ${menuClosing ? "is-closing" : ""}`}
       style={portalStyle}
       onClick={(e) => e.stopPropagation()}
     >
@@ -220,7 +222,7 @@ export function Select({
           <FontAwesomeIcon icon={faChevronDown} className={`select-chevron ${isOpen ? "select-chevron--open" : ""}`} />
         </div>
 
-        {isOpen && (
+        {menuMounted && (
           isPortal && typeof document !== "undefined"
             ? createPortal(DropdownMenu, document.body)
             : DropdownMenu

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
-import { Button } from "@/src/components/ui/Button";
+import { ActionButton, RowActions } from "@/src/components/ui/ActionButton";
 import { Table, Column } from "@/src/components/ui/Table";
 import { Badge, BadgeTone } from "@/src/components/ui/Badge";
 import { MetricCard } from "@/src/components/ui/MetricCard";
@@ -16,6 +16,7 @@ import {
   faClock,
   faCheckCircle,
   faSearch,
+  faKey,
   faUndo,
   faTimesCircle,
   faTrash,
@@ -52,7 +53,8 @@ export function PayoutsManagement() {
   const [summary, setSummary] = useState<PayoutSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingSummary, setLoadingSummary] = useState(true);
-  const [search, setSearch] = useState("");
+  const [searchName, setSearchName] = useState("");
+  const [searchPix, setSearchPix] = useState("");
   const [statusFilter, setStatusFilter] = useState<PayoutStatusFilter>("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [ordersModalAffiliate, setOrdersModalAffiliate] = useState<{
@@ -202,8 +204,8 @@ export function PayoutsManagement() {
 
   const filteredPayouts = payouts.filter(
     (p) =>
-      p.affiliates?.name?.toLowerCase().includes(search.toLowerCase()) ||
-      p.pix_key?.toLowerCase().includes(search.toLowerCase())
+      (p.affiliates?.name ?? "").toLowerCase().includes(searchName.trim().toLowerCase()) &&
+      (p.pix_key ?? "").toLowerCase().includes(searchPix.trim().toLowerCase())
   );
 
   const handleCopyPixKey = async (pixKey: string) => {
@@ -309,46 +311,16 @@ export function PayoutsManagement() {
       header: "Ações",
       style: { width: "1%" },
       render: (item) => (
-        <div className="flex items-center justify-center gap-1">
-          {item.status === "pending" ? (
-            <Button
-              variant="success"
-              circle
-              size="sm"
-              loading={actionLoading === item.id}
-              onClick={() => handleUpdateStatus(item.id, "paid")}
-              title="Marcar como pago"
-            >
-              <FontAwesomeIcon icon={faDollar} />
-            </Button>
-          ) : item.status === "paid" ? (
-            <Button
-              variant="warning"
-              circle
-              size="sm"
-              loading={actionLoading === item.id}
-              onClick={() => handleUpdateStatus(item.id, "pending")}
-              title="Reverter para pendente"
-            >
-              <FontAwesomeIcon icon={faUndo} />
-            </Button>
-          ) : null}
-
-          <Button
-            variant="danger"
-            circle
-            size="sm"
-            loading={actionLoading === item.id}
-            onClick={() => handleDeletePayout(item.id)}
-            title="Excluir pagamento"
-          >
-            <FontAwesomeIcon icon={faTrash} />
-          </Button>
-
-          <Button variant="info" circle size="sm" onClick={() => openOrdersModal(item)} title="Ver vendas">
-            <FontAwesomeIcon icon={faListAlt} />
-          </Button>
-        </div>
+        <RowActions>
+          {item.status === "pending" && (
+            <ActionButton icon={faDollar} tone="success" label="Marcar como pago" loading={actionLoading === item.id} onClick={() => handleUpdateStatus(item.id, "paid")} />
+          )}
+          {item.status === "paid" && (
+            <ActionButton icon={faUndo} tone="warning" label="Reverter para pendente" loading={actionLoading === item.id} onClick={() => handleUpdateStatus(item.id, "pending")} />
+          )}
+          <ActionButton icon={faListAlt} tone="info" label="Ver vendas" onClick={() => openOrdersModal(item)} />
+          <ActionButton icon={faTrash} tone="danger" label="Excluir pagamento" disabled={actionLoading === item.id} onClick={() => handleDeletePayout(item.id)} />
+        </RowActions>
       ),
     },
   ];
@@ -368,12 +340,22 @@ export function PayoutsManagement() {
 
       <Card className="p-5">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-[280px] flex-1 [&_.input-field-container]:mb-0">
+          <div className="min-w-[200px] flex-1 [&_.input-field-container]:mb-0">
             <Input
-              placeholder="Buscar por afiliado ou PIX..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              label="Afiliado"
+              placeholder="Nome do afiliado"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
               icon={<FontAwesomeIcon icon={faSearch} />}
+            />
+          </div>
+          <div className="min-w-[200px] flex-1 [&_.input-field-container]:mb-0">
+            <Input
+              label="Chave PIX"
+              placeholder="CPF, e-mail, telefone..."
+              value={searchPix}
+              onChange={(e) => setSearchPix(e.target.value)}
+              icon={<FontAwesomeIcon icon={faKey} />}
             />
           </div>
 

@@ -3,10 +3,11 @@
 import React from "react";
 import { Modal } from "@/src/components/ui/Modal";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrophy } from "@fortawesome/free-solid-svg-icons";
+import { faTrophy, faCalendarDay, faCoins, faWallet } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { MetricCard, type MetricTone } from "@/src/components/ui/MetricCard";
 import { getAchievementIcon } from "@/src/lib/achievements/iconMap";
 import { Skeleton } from "@/src/components/ui/Skeleton";
-import { Card } from "@/src/components/ui/Card";
 import { formatCurrency } from "@/src/lib/utils";
 import type { AffiliateDashboardRow } from "@/src/types/achievements";
 
@@ -22,21 +23,25 @@ const formatMonthYear = (dateStr: string | undefined) => {
 };
 
 export function AdminAffiliateDetailModal({ isOpen, onClose, affiliate }: AdminAffiliateDetailModalProps) {
-  const summaryCards = [
+  const summaryCards: { label: string; icon: IconDefinition; tone: MetricTone; value: React.ReactNode; hint?: React.ReactNode }[] = [
     {
       label: "Comissão do mês",
-      valueClassName: "text-success",
+      icon: faCalendarDay,
+      tone: "green",
       value: affiliate && formatCurrency(affiliate.total_month),
       hint: affiliate && `Base ${formatCurrency(affiliate.base_month)} · conquistas ${formatCurrency(affiliate.achievements_month)}`,
     },
     {
       label: "Comissão total",
+      icon: faCoins,
+      tone: "blue",
       value: affiliate && formatCurrency(affiliate.total_all_time),
       hint: affiliate && `Base ${formatCurrency(affiliate.base_total)} · conquistas ${formatCurrency(affiliate.achievements_total)}`,
     },
     {
       label: "Saldo a pagar",
-      valueClassName: "text-warning",
+      icon: faWallet,
+      tone: "amber",
       value: affiliate && formatCurrency(affiliate.to_pay),
     },
   ];
@@ -62,19 +67,18 @@ export function AdminAffiliateDetailModal({ isOpen, onClose, affiliate }: AdminA
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="metric-grid metric-grid--compact">
           {summaryCards.map((card) => (
-            <Card key={card.label} className="metric-card block p-5">
-              <div className="metric-label">{card.label}</div>
-              <div className={`metric-value text-2xl ${card.valueClassName ?? ""}`}>
-                {!affiliate ? <Skeleton width="100px" height="28px" /> : card.value}
-              </div>
-              {card.hint !== undefined && (
-                <div className="metric-hint mt-1.5">
-                  {!affiliate ? <Skeleton width="100%" height="14px" /> : card.hint}
-                </div>
-              )}
-            </Card>
+            <MetricCard
+              key={card.label}
+              variant="compact"
+              icon={card.icon}
+              tone={card.tone}
+              label={card.label}
+              loading={!affiliate}
+              value={card.value}
+              hint={card.hint}
+            />
           ))}
         </div>
 

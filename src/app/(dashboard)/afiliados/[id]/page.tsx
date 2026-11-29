@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Card } from '@/src/components/ui/Card';
 import { Input } from '@/src/components/ui/Input';
 import { Button } from '@/src/components/ui/Button';
+import { ActionButton, RowActions } from '@/src/components/ui/ActionButton';
 import { Table, Column } from '@/src/components/ui/Table';
 import { CouponLinkModal } from '@/src/components/ui/CouponLinkModal';
 import { CouponCreateModal } from '@/src/components/ui/CouponCreateModal';
@@ -314,27 +315,10 @@ export default function AfiliadoEditPage() {
       sortable: false,
       style: { width: '1%' },
       render: (item) => (
-        <div className='flex justify-center items-center gap-2'>
-          <Button
-            variant="info"
-            circle
-            size="sm"
-            onClick={() => handleEditCoupon(item)}
-            title="Editar Cupom"
-          >
-            <FontAwesomeIcon icon={faPen} className="text-[11px]" />
-          </Button>
-
-          <Button
-            variant="danger"
-            circle
-            size="sm"
-            onClick={() => handleUnlinkCoupon(item)}
-            title="Desvincular Cupom"
-          >
-            <FontAwesomeIcon icon={faUnlink} className="text-[11px]" />
-          </Button>
-        </div>
+        <RowActions>
+          <ActionButton icon={faPen} tone="info" label="Editar cupom" onClick={() => handleEditCoupon(item)} />
+          <ActionButton icon={faUnlink} tone="danger" label="Desvincular cupom" onClick={() => handleUnlinkCoupon(item)} />
+        </RowActions>
       ),
     },
   ];
@@ -449,17 +433,9 @@ export default function AfiliadoEditPage() {
       sortable: false,
       style: { width: '1%' },
       render: (item) => (
-        <div className='flex justify-end items-center gap-2'>
-          <Button
-            variant="info"
-            circle
-            size="sm"
-            onClick={() => handleCopyClubLink(item)}
-            title="Copiar link para o clube"
-          >
-            <FontAwesomeIcon icon={faCopy} className="text-[11px]" />
-          </Button>
-        </div>
+        <RowActions>
+          <ActionButton icon={faCopy} tone="info" label="Copiar link para o clube" onClick={() => handleCopyClubLink(item)} />
+        </RowActions>
       ),
     }
   ];
@@ -507,10 +483,7 @@ export default function AfiliadoEditPage() {
 
   return (
     <div className='flex flex-col gap-8'>
-      <div className='mb-2 flex items-center gap-4'>
-        <button type="button" onClick={handleCancel} className="back-btn" title="Voltar">
-          <FontAwesomeIcon icon={faArrowLeft} />
-        </button>
+      <div className='mb-2'>
         <div>
           <h1 className="page-title">
             {isNew ? 'Cadastrar Novo Afiliado' : 'Editar Afiliado'}

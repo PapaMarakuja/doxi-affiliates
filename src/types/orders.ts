@@ -27,13 +27,16 @@ export interface DashboardData {
     activeCoupons: number;
     totalCommissions: number;
     monthlyCommissions: number;
+    /** Parte das comissões ainda nos 7 dias de garantia (pode ser reembolsada). */
+    totalCommissionsPending: number;
+    monthlyCommissionsPending: number;
     totalRevenue: number;
     monthlyRevenue: number;
     couponSales: number;
   };
   orders: Orders[];
-  chartMonthly: { label: string; value: number }[];
-  chartDaily: { label: string; value: number }[];
+  /** Últimos 12 meses (mais antigo primeiro): comissão e quantidade de vendas pagas. */
+  chartMonthly: MonthlyChartPoint[];
   syncResult: DashboardSyncResult | null;
 }
 
@@ -76,3 +79,10 @@ export type OrderWithItems = Pick<
   coupon_code?: string | null;
   order_items: OrderItemSummary[] | null;
 };
+
+export interface MonthlyChartPoint {
+  label: string; // "Mai/26"
+  period: string; // "maio de 2026"
+  commission: number;
+  sales: number;
+}

@@ -13,7 +13,10 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "10", 10);
-  const searchName = searchParams.get("name") || undefined;
+  const filters = {
+    name: searchParams.get("name")?.trim() || undefined,
+    pixKey: searchParams.get("pix")?.trim() || undefined,
+  };
   const orderBy = searchParams.get("orderBy") || "created_at";
   const orderDesc = searchParams.get("orderDesc") !== "false";
 
@@ -21,7 +24,7 @@ export async function GET(request: NextRequest) {
   const { data, count } = await service.getPaginatedAffiliates(
     page,
     limit,
-    searchName,
+    filters,
     orderBy,
     orderDesc
   );

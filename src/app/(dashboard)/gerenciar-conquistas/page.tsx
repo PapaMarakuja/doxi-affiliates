@@ -4,13 +4,15 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Button } from "@/src/components/ui/Button";
+import { ActionButton, RowActions } from "@/src/components/ui/ActionButton";
 import { Table, Column } from "@/src/components/ui/Table";
-import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useToast } from "@/src/contexts/ToastContext";
 import { useConfirmDialog } from "@/src/contexts/ConfirmDialogContext";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPen, faTrash, faPlus, faTrophy, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faPen, faTrash, faPlus, faTrophy, faUsers, faCoins, faBagShopping, faClock } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { MetricCard, type MetricTone, type MetricVariant } from "@/src/components/ui/MetricCard";
 import { iconMap } from "@/src/lib/achievements/iconMap";
 import {
   ACHIEVEMENT_METRIC_LABELS,
@@ -23,6 +25,7 @@ import { formatCurrency } from "@/src/lib/utils";
 import { AchievementModal } from "./AchievementModal";
 import { AdminAffiliateDetailModal } from "./AdminAffiliateDetailModal";
 import { Select } from "@/src/components/ui/Select";
+import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 
 export default function GerenciarConquistasPage() {
   const [activeTab, setActiveTab] = useState<"definitions" | "affiliates">("definitions");
@@ -156,17 +159,10 @@ export default function GerenciarConquistasPage() {
       key: "actions",
       header: "Ações",
       render: (item) => (
-        <div className="flex gap-2">
-          <Button variant="info" circle title="Editar" onClick={() => {
-            setEditingDef(item);
-            setIsModalOpen(true);
-          }}>
-            <FontAwesomeIcon icon={faPen} />
-          </Button>
-          <Button variant="danger" circle title="Excluir" onClick={() => handleDeleteDef(item.id)}>
-            <FontAwesomeIcon icon={faTrash} />
-          </Button>
-        </div>
+        <RowActions>
+          <ActionButton icon={faPen} tone="info" label="Editar conquista" onClick={() => { setEditingDef(item); setIsModalOpen(true); }} />
+          <ActionButton icon={faTrash} tone="danger" label="Excluir conquista" onClick={() => handleDeleteDef(item.id)} />
+        </RowActions>
       )
     }
   ];
@@ -258,26 +254,33 @@ export default function GerenciarConquistasPage() {
   ];
 
   const summary = dashboardData?.summary;
-  const summaryCards = [
+  const summaryCards: { label: string; icon: IconDefinition; tone: MetricTone; variant?: MetricVariant; value: React.ReactNode; hint: React.ReactNode }[] = [
     {
       label: "Comissão total do mês",
-      valueClassName: "text-success",
+      icon: faCoins,
+      tone: "green",
+      variant: "highlight",
       value: summary && formatCurrency(summary.total_month),
       hint: summary && `Base ${formatCurrency(summary.base_month)} + conquistas ${formatCurrency(summary.achievements_month)}`,
     },
     {
       label: "Pedidos no mês",
+      icon: faBagShopping,
+      tone: "amber",
       value: summary?.orders_month,
       hint: summary && (summary.orders_growth > 0 ? `+${summary.orders_growth.toFixed(0)}% vs mês anterior` : "Mês atual"),
     },
     {
       label: "Afiliados ativos",
-      valueClassName: "text-info",
+      icon: faUsers,
+      tone: "blue",
       value: summary?.active_affiliates,
       hint: summary && `de ${summary.total_affiliates} cadastrados`,
     },
     {
       label: "Aguardando pagamento",
+      icon: faClock,
+      tone: "pink",
       value: summary && formatCurrency(summary.pending_payouts),
       hint: summary && `${summary.affiliates_with_pending_payouts} afiliados`,
     },
@@ -285,29 +288,35 @@ export default function GerenciarConquistasPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Card className="flex gap-4 p-4">
-        <Button
-          variant={activeTab === "definitions" ? "primary" : "transparent"}
-          onClick={() => setActiveTab("definitions")}
-          className="w-auto gap-2 px-5"
-        >
-          <FontAwesomeIcon icon={faTrophy} />
-          Conquistas
-        </Button>
-        <Button
-          variant={activeTab === "affiliates" ? "primary" : "transparent"}
-          onClick={() => setActiveTab("affiliates")}
-          className="w-auto gap-2 px-5"
-        >
-          <FontAwesomeIcon icon={faUsers} />
-          Afiliados
-        </Button>
-      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="page-title">Gerenciar Conquistas</h2>
+          <p className="page-subtitle">Metas e recompensas do programa, e o progresso de cada afiliado.</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div className="w-full sm:w-[320px]">
+            <SegmentedControl<"definitions" | "affiliates">
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: "definitions", label: "Conquistas", icon: faTrophy },
+                { value: "affiliates", label: "Afiliados", icon: faUsers },
+              ]}
+            />
+          </div>
+          {activeTab === "definitions" && (
+            <Button className="w-full gap-2 sm:w-auto" onClick={() => { setEditingDef(null); setIsModalOpen(true); }}>
+              <FontAwesomeIcon icon={faPlus} />
+              Nova Conquista
+            </Button>
+          )}
+        </div>
+      </div>
 
       {activeTab === "definitions" && (
         <>
-          <Card>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+          <Card className="p-5">
+            <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] [&_.input-field-container]:mb-0">
               <Input
                 label="Título"
                 placeholder="Ex: Top Vendedor"
@@ -327,22 +336,12 @@ export default function GerenciarConquistasPage() {
                 value={filterMetric}
                 onChange={(val) => setFilterMetric(val as string | null)}
               />
-            </div>
-            <div className="mt-4 flex flex-wrap gap-4">
-              <Button className="w-auto gap-2 px-5" onClick={() => {
-                setEditingDef(null);
-                setIsModalOpen(true);
-              }}>
-                <FontAwesomeIcon icon={faPlus} />
-                Nova Conquista
-              </Button>
-
               <Button
                 variant="transparent"
-                className="w-auto px-5 text-muted"
+                className="w-auto px-4 text-muted"
                 onClick={() => { setFilterTitle(""); setFilterDesc(""); setFilterMetric(null); }}
               >
-                Limpar Filtros
+                Limpar filtros
               </Button>
             </div>
           </Card>
@@ -355,17 +354,18 @@ export default function GerenciarConquistasPage() {
 
       {activeTab === "affiliates" && (dashboardData || loadingDashboard) && (
         <>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+          <div className="metric-grid">
             {summaryCards.map((card) => (
-              <Card key={card.label} className="metric-card block">
-                <div className="metric-label">{card.label}</div>
-                <div className={`metric-value ${card.valueClassName ?? ""}`}>
-                  {loadingDashboard ? <Skeleton width="120px" height="30px" /> : card.value}
-                </div>
-                <div className="metric-hint mt-1.5">
-                  {loadingDashboard ? <Skeleton width="100px" height="14px" /> : card.hint}
-                </div>
-              </Card>
+              <MetricCard
+                key={card.label}
+                icon={card.icon}
+                tone={card.tone}
+                variant={card.variant}
+                label={card.label}
+                loading={loadingDashboard}
+                value={card.value}
+                hint={card.hint}
+              />
             ))}
           </div>
 
@@ -374,7 +374,8 @@ export default function GerenciarConquistasPage() {
               <h3 className="section-title text-base">Filtros de Busca</h3>
               <div className="w-full max-w-[400px] flex-1 [&_.input-field-container]:mb-0">
                 <Input
-                  placeholder="Buscar afiliado..."
+                  label="Afiliado"
+                  placeholder="Nome do afiliado"
                   value={affiliateSearch}
                   onChange={(e) => setAffiliateSearch(e.target.value)}
                 />

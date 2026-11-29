@@ -9,6 +9,7 @@ import {
   faChevronRight,
   faEnvelopeCircleCheck,
   faSearch,
+  faHashtag,
   faShirt,
 } from "@fortawesome/free-solid-svg-icons";
 import { Card } from "@/src/components/ui/Card";
@@ -44,7 +45,8 @@ const countFor = (
 export default function NotificacoesPage() {
   const [data, setData] = useState<RestockSubscriptionsOverview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [searchName, setSearchName] = useState("");
+  const [searchId, setSearchId] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const { addToast } = useToast();
@@ -71,15 +73,15 @@ export default function NotificacoesPage() {
   }, [fetchData]);
 
   const products = useMemo<RestockProductSummary[]>(() => {
-    const term = search.trim().toLowerCase();
+    const name = searchName.trim().toLowerCase();
+    const id = searchId.trim();
     return (data?.products ?? []).filter(
       (p) =>
         countFor(p, statusFilter) > 0 &&
-        (!term ||
-          String(p.product_id).includes(term) ||
-          !!p.name?.toLowerCase().includes(term)),
+        (!name || !!p.name?.toLowerCase().includes(name)) &&
+        (!id || String(p.product_id).includes(id)),
     );
-  }, [data, search, statusFilter]);
+  }, [data, searchName, searchId, statusFilter]);
 
   const waitingProducts =
     data?.products.filter((p) => p.pending > 0).length ?? 0;
@@ -132,12 +134,23 @@ export default function NotificacoesPage() {
 
       <Card className="p-5">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
-          <div className="min-w-[240px] flex-1 [&_.input-field-container]:mb-0">
+          <div className="min-w-[200px] flex-[2] [&_.input-field-container]:mb-0">
             <Input
-              placeholder="Buscar por nome ou ID do produto..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              label="Produto"
+              placeholder="Nome do produto"
+              value={searchName}
+              onChange={(e) => setSearchName(e.target.value)}
               icon={<FontAwesomeIcon icon={faSearch} />}
+            />
+          </div>
+          <div className="min-w-[140px] flex-1 [&_.input-field-container]:mb-0">
+            <Input
+              label="ID do produto"
+              placeholder="Ex.: 123456"
+              inputMode="numeric"
+              value={searchId}
+              onChange={(e) => setSearchId(e.target.value.replace(/D/g, ""))}
+              icon={<FontAwesomeIcon icon={faHashtag} />}
             />
           </div>
           <div className="w-full sm:w-[360px] [&_.input-field-container]:mb-0">

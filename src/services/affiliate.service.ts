@@ -1,4 +1,4 @@
-import { AffiliateRepository } from "@/src/repositories/affiliate.repository";
+import { AffiliateRepository, type AffiliateSearchFilters } from "@/src/repositories/affiliate.repository";
 import type {
   Affiliate,
   Coupon,
@@ -37,14 +37,14 @@ export class AffiliateService {
   async getPaginatedAffiliates(
     page: number = 1,
     limit: number = 10,
-    searchName?: string,
+    filters: AffiliateSearchFilters = {},
     orderBy: string = "created_at",
     orderDesc: boolean = true
   ): Promise<{ data: Affiliate[]; count: number }> {
     return this.affiliateRepo.getPaginatedAffiliates(
       page,
       limit,
-      searchName,
+      filters,
       orderBy,
       orderDesc
     );

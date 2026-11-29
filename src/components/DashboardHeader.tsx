@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePresence } from '@/src/hooks/usePresence';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faUser,
@@ -18,7 +19,6 @@ import { clearSidebarCache } from '@/src/lib/sidebar/sidebarService';
 import { AffiliateBenefitsModal } from './ui/AffiliateBenefitsModal';
 
 interface Props {
-  sidebarCollapsed: boolean;
   onMobileMenuToggle: () => void;
   pageTitle: string;
   user: User;
@@ -27,7 +27,6 @@ interface Props {
 }
 
 export default function DashboardHeader({
-  sidebarCollapsed,
   onMobileMenuToggle,
   pageTitle,
   profile,
@@ -35,6 +34,7 @@ export default function DashboardHeader({
 }: Props) {
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const { mounted: menuMounted, closing: menuClosing } = usePresence(dropdownOpen);
   const [loggingOut, setLoggingOut] = useState(false);
   const [benefitsModalOpen, setBenefitsModalOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -76,17 +76,14 @@ export default function DashboardHeader({
 
   return (
     <>
-      <header
-        className={`dash-header ${sidebarCollapsed ? 'dash-header--collapsed' : 'dash-header--expanded'}`}
-      >
-        <div className="flex items-center gap-4">
-          <button className='mobile-menu-btn' onClick={onMobileMenuToggle}>
-            <FontAwesomeIcon icon={faBars} />
-          </button>
-          <h1 className='dash-header-title'>{pageTitle}</h1>
-        </div>
+      {/* Sem barra de topo: título só para leitores de tela; menu e usuário flutuam. */}
+      <h1 className='sr-only'>{pageTitle}</h1>
 
-        <div className='dash-header-user' ref={ref}>
+      <button className='floating-control mobile-menu-btn' onClick={onMobileMenuToggle} aria-label='Abrir menu'>
+        <FontAwesomeIcon icon={faBars} />
+      </button>
+
+      <div className='floating-user' ref={ref}>
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
             className='dash-header-user-btn'
@@ -108,8 +105,8 @@ export default function DashboardHeader({
             </span>
           </button>
 
-          {dropdownOpen && (
-            <div className='dash-dropdown' role='menu'>
+          {menuMounted && (
+            <div className={`dash-dropdown ${menuClosing ? 'is-closing' : ''}`} role='menu'>
               <button
                 className='dash-dropdown-item'
                 onClick={handleOpenProfile}
@@ -147,8 +144,8 @@ export default function DashboardHeader({
               </button>
             </div>
           )}
-        </div>
-      </header>
+      </div>
+
       <AffiliateBenefitsModal
         isOpen={benefitsModalOpen}
         onClose={() => setBenefitsModalOpen(false)}

@@ -19,7 +19,8 @@ interface SegmentedControlProps<T extends string> {
 
 export function SegmentedControl<T extends string>({ label, options, value, onChange, disabled }: SegmentedControlProps<T>) {
   return (
-    <div className="input-field-container">
+    // Sem label é usado como abas de página: sem a margem de campo de formulário.
+    <div className={cn("input-field-container", !label && "mb-0")}>
       {label && <span className="input-label">{label}</span>}
       <div className="segmented" role="radiogroup" aria-label={label}>
         {options.map((option) => (

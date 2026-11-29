@@ -163,59 +163,44 @@
   }
 }
 
-
-/* Dashboard Header */
-.dash-header {
+/* ── Controles flutuantes (sem barra de topo) ──
+   Usuário no canto superior direito; no mobile, botão do menu no canto esquerdo.
+   O conteúdo começa abaixo deles (ver .dash-main) para nada ficar escondido no topo. */
+.floating-user {
   position: fixed;
-  top: 0;
-  right: 0;
-  height: 64px;
-  background: var(--header-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--header-border);
+  top: 14px;
+  right: 24px;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 1rem;
-  transition: left 0.3s ease;
 }
 
-.dash-header--expanded {
-  left: var(--sidebar-width);
+.floating-control,
+.dash-header-user-btn {
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 24px rgba(32, 68, 87, 0.08);
 }
 
-.dash-header--collapsed {
-  left: var(--sidebar-collapsed-width);
-}
-
-.dash-header-title {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-main);
-  letter-spacing: -0.3px;
-}
-
-.dash-header-user {
-  position: relative;
+.dark .floating-control,
+.dark .dash-header-user-btn {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 
 .dash-header-user-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: none;
-  border: none;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: background 0.2s;
+  transition: border-color 0.2s;
   color: var(--text-main);
 }
 
-.dash-header-user-btn:hover {
-  background: var(--sidebar-hover);
+.dash-header-user-btn:hover,
+.dash-header-user-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--pink-dark) 55%, var(--border));
 }
 
 .dash-header-avatar {
@@ -240,13 +225,14 @@
 }
 
 .dash-header-user-name {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.2;
   font-weight: 600;
   color: var(--text-main);
 }
 
 .dash-header-user-role {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
@@ -266,6 +252,8 @@
   padding: 8px 0;
   box-shadow: var(--dropdown-shadow);
   z-index: 50;
+  transform-origin: top right;
+  animation: slideDown 0.18s ease;
 }
 
 .dash-dropdown-item {
@@ -306,7 +294,7 @@
 
 /* Dashboard Main Content */
 .dash-main {
-  padding-top: 64px;
+  padding-top: 40px; /* + 32px do .dash-content = começa abaixo do usuário flutuante */
   min-height: 100vh;
   background: var(--bg-page);
   transition: margin-left 0.3s ease;
@@ -337,7 +325,6 @@
   margin-top: 4px;
 }
 
-
 /* Mobile sidebar overlay */
 @media (max-width: 768px) {
 
@@ -358,14 +345,27 @@
     display: none;
   }
 
-  .dash-header--expanded,
-  .dash-header--collapsed {
-    left: 0;
-  }
-
   .dash-main--expanded,
   .dash-main--collapsed {
     margin-left: 0;
+  }
+
+  .dash-main {
+    padding-top: 48px; /* + 20px do .dash-content: abaixo dos botões flutuantes (44px + 14px) */
+  }
+
+  .floating-user {
+    right: 14px;
+  }
+
+  /* No celular o usuário vira só o avatar */
+  .dash-header-user-btn {
+    padding: 3px;
+  }
+
+  .dash-header-user-info,
+  .dash-header-chevron {
+    display: none;
   }
 
   .dash-content {
@@ -388,12 +388,18 @@
 }
 
 .mobile-menu-btn {
-  background: none;
-  border: none;
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 20;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   color: var(--text-main);
-  font-size: 18px;
+  font-size: 17px;
   cursor: pointer;
-  padding: 4px;
 }
 
 .sidebar-overlay {

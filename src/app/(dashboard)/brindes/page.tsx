@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { Card } from '@/src/components/ui/Card';
+import { MetricCard, type MetricTone } from '@/src/components/ui/MetricCard';
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { Button } from '@/src/components/ui/Button';
 import { Modal } from '@/src/components/ui/Modal';
 import { Skeleton } from '@/src/components/ui/Skeleton';
@@ -373,10 +375,10 @@ export default function BrindesPage() {
     (d) => d.reset_period === 'never' && d.metric === 'total_commission'
   );
 
-  const quickStats = [
-    { icon: faBagShopping, label: 'Vendas Totais', value: formatNumber(metrics.lifetimeConversions) },
-    { icon: faSackDollar, label: 'Comissão Total', value: formatCurrency(metrics.lifetimeCommissions) },
-    { icon: faChartLine, label: 'Vendas no Ciclo Atual', value: formatNumber(metrics.monthlyConversions) },
+  const quickStats: { icon: IconDefinition; tone: MetricTone; label: string; value: string }[] = [
+    { icon: faBagShopping, tone: 'amber', label: 'Vendas Totais', value: formatNumber(metrics.lifetimeConversions) },
+    { icon: faSackDollar, tone: 'green', label: 'Comissão Total', value: formatCurrency(metrics.lifetimeCommissions) },
+    { icon: faChartLine, tone: 'purple', label: 'Vendas no Ciclo Atual', value: formatNumber(metrics.monthlyConversions) },
   ];
 
   return (
@@ -395,16 +397,9 @@ export default function BrindesPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <div className="metric-grid metric-grid--compact">
           {quickStats.map((stat) => (
-            <div key={stat.label} className="rounded-xl border border-line bg-card p-4">
-              <div className="metric-label flex items-center gap-2">
-                <FontAwesomeIcon icon={stat.icon} /> {stat.label}
-              </div>
-              <div className="metric-value mt-2">
-                {loading ? <Skeleton width="110px" height="32px" /> : stat.value}
-              </div>
-            </div>
+            <MetricCard key={stat.label} variant="compact" icon={stat.icon} tone={stat.tone} label={stat.label} loading={loading} value={stat.value} />
           ))}
         </div>
       </Card>

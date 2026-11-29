@@ -3,8 +3,8 @@ import { NuvemshopService } from "@/src/services/nuvemshop.service";
 import type { IStoreService, NormalizedLineItem, NormalizedOrder } from "@/src/services/storeService.interface";
 import { OrderSyncRepository } from "@/src/repositories/orderSync.repository";
 import type { OrderItemInsert } from "@/src/repositories/orderSync.repository";
-import type { Orders, DashboardData, DashboardSyncResult, StoreSyncResult, Coupon, OrderSource } from "@/src/types";
-import { calculateOrderCommission, getAffiliateDataStartDate } from "@/src/lib/utils";
+import type { Orders, DashboardData, MonthlyChartPoint, DashboardSyncResult, StoreSyncResult, Coupon, OrderSource } from "@/src/types";
+import { calculateOrderCommission, getAffiliateDataStartDate, isCommissionReleased } from "@/src/lib/utils";
 
 const SHOPIFY_SUNSET_DATE = process.env.SHOPIFY_SUNSET_DATE ?? "2026-09-30";
 
@@ -415,10 +415,14 @@ export class OrderSyncService {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthlyPaid = paidOrders.filter((o) => new Date(o.created_at) >= startOfMonth);
     const monthlyCommissions = monthlyPaid.reduce((acc, o) => acc + calcComm(o), 0);
+    // Ainda nos 7 dias de garantia: pode virar reembolso.
+    const pendingComm = (list: Orders[]) =>
+      list.filter((o) => !isCommissionReleased(o.created_at, now)).reduce((acc, o) => acc + calcComm(o), 0);
+    const totalCommissionsPending = pendingComm(paidOrders);
+    const monthlyCommissionsPending = pendingComm(monthlyPaid);
     const monthlyRevenue = monthlyPaid.reduce((acc, o) => acc + (o.total_amount - (o.shipping_cost ?? 0)), 0);
 
     const chartMonthly = this.buildMonthlyChart(paidOrders, calcComm);
-    const chartDaily = this.buildDailyChart(paidOrders, calcComm);
 
     return {
       isAdmin: role === "admin",
@@ -427,60 +431,40 @@ export class OrderSyncService {
         activeCoupons,
         totalCommissions: parseFloat(totalCommissions.toFixed(2)),
         monthlyCommissions: parseFloat(monthlyCommissions.toFixed(2)),
+        totalCommissionsPending: parseFloat(totalCommissionsPending.toFixed(2)),
+        monthlyCommissionsPending: parseFloat(monthlyCommissionsPending.toFixed(2)),
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
         couponSales: paidOrders.length,
       },
       orders,
       chartMonthly,
-      chartDaily,
       syncResult,
     };
   }
 
-  private buildMonthlyChart(
-    paidOrders: Orders[],
-    calcComm: (o: Orders) => number
-  ): { label: string; value: number }[] {
-    const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  private buildMonthlyChart(paidOrders: Orders[], calcComm: (o: Orders) => number): MonthlyChartPoint[] {
     const now = new Date();
-    const result: { label: string; value: number }[] = [];
+    const short = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+    const long = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+    const result: MonthlyChartPoint[] = [];
 
     for (let i = 11; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
-      const label = months[d.getMonth()];
       const ordersInMonth = paidOrders.filter((o) => {
         const od = new Date(o.created_at);
         return `${od.getFullYear()}-${od.getMonth()}` === key;
       });
-      const value = ordersInMonth.reduce((acc, o) => acc + calcComm(o), 0);
-      result.push({ label, value: parseFloat(value.toFixed(2)) });
+      const month = short.format(d).replace(".", "");
+      result.push({
+        label: `${month.charAt(0).toUpperCase()}${month.slice(1)}/${String(d.getFullYear()).slice(2)}`,
+        period: long.format(d),
+        commission: parseFloat(ordersInMonth.reduce((acc, o) => acc + calcComm(o), 0).toFixed(2)),
+        sales: ordersInMonth.length,
+      });
     }
 
     return result;
-  }
-
-  private buildDailyChart(
-    paidOrders: Orders[],
-    calcComm: (o: Orders) => number
-  ): { label: string; value: number }[] {
-    const dayNames = ["Domingo", "Segunda", "Terca", "Quarta", "Quinta", "Sexta", "Sabado"];
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 30);
-
-    const recentOrders = paidOrders.filter((o) => new Date(o.created_at) >= cutoff);
-    const dayTotals = new Array(7).fill(0);
-
-    for (const o of recentOrders) {
-      const dayOfWeek = new Date(o.created_at).getDay();
-      dayTotals[dayOfWeek] += calcComm(o);
-    }
-
-    const reordered = [1, 2, 3, 4, 5, 6, 0];
-    return reordered.map((i) => ({
-      label: dayNames[i],
-      value: parseFloat(dayTotals[i].toFixed(2)),
-    }));
   }
 }

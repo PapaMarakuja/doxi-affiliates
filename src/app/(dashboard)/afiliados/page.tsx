@@ -4,10 +4,11 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Button } from "@/src/components/ui/Button";
+import { ActionButton, RowActions } from "@/src/components/ui/ActionButton";
 import { Table, Column } from "@/src/components/ui/Table";
 import type { AffiliateWithCoupons } from "@/src/types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPen, faPlus, faSearch, faTrash, faTag } from "@fortawesome/free-solid-svg-icons";
+import { faPen, faPlus, faSearch, faKey, faTrash, faTag } from "@fortawesome/free-solid-svg-icons";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/src/contexts/ToastContext";
 import { useConfirmDialog } from "@/src/contexts/ConfirmDialogContext";
@@ -21,8 +22,8 @@ export default function AfiliadosPage() {
 
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
-  const [searchName, setSearchName] = useState("");
-  const [appliedSearchName, setAppliedSearchName] = useState("");
+  const [filters, setFilters] = useState({ name: "", pix: "" });
+  const [appliedFilters, setAppliedFilters] = useState({ name: "", pix: "" });
   const [orderBy, setOrderBy] = useState("created_at");
   const [orderDesc, setOrderDesc] = useState(false);
 
@@ -35,7 +36,8 @@ export default function AfiliadosPage() {
       const params = new URLSearchParams({
         page: page.toString(),
         limit: limit.toString(),
-        name: appliedSearchName,
+        name: appliedFilters.name,
+        pix: appliedFilters.pix,
         orderBy,
         orderDesc: orderDesc.toString(),
       });
@@ -51,20 +53,20 @@ export default function AfiliadosPage() {
     } finally {
       setLoadingList(false);
     }
-  }, [page, limit, appliedSearchName, orderBy, orderDesc]);
+  }, [page, limit, appliedFilters, orderBy, orderDesc]);
 
   const handleSearch = () => {
     setPage(1);
-    setAppliedSearchName(searchName);
+    setAppliedFilters({ name: filters.name.trim(), pix: filters.pix.trim() });
   };
 
-  const handleSearchInputChange = (val: string) => {
-    setSearchName(val);
-    if (val.trim() === "") {
-      setPage(1);
-      setAppliedSearchName("");
-    }
+  const handleClearSearch = () => {
+    setFilters({ name: "", pix: "" });
+    setAppliedFilters({ name: "", pix: "" });
+    setPage(1);
   };
+
+  const hasAppliedFilters = !!(appliedFilters.name || appliedFilters.pix);
 
   const handleSortChange = (newOrderBy: string, newOrderDesc: boolean) => {
     setOrderBy(newOrderBy);
@@ -164,25 +166,10 @@ export default function AfiliadosPage() {
       sortable: false,
       style: { width: "1%" },
       render: (item) => (
-        <div className="flex justify-center items-center gap-2">
-          <Button
-            variant="info"
-            circle
-            onClick={() => router.push(`/afiliados/${item.id}`)}
-            title="Editar Afiliado"
-          >
-            <FontAwesomeIcon icon={faPen} className="text-[13px]" />
-          </Button>
-
-          <Button
-            variant="danger"
-            circle
-            onClick={() => handleDelete(item)}
-            title="Excluir Afiliado"
-          >
-            <FontAwesomeIcon icon={faTrash} className="text-[13px]" />
-          </Button>
-        </div>
+        <RowActions>
+          <ActionButton icon={faPen} tone="info" label="Editar afiliado" onClick={() => router.push(`/afiliados/${item.id}`)} />
+          <ActionButton icon={faTrash} tone="danger" label="Excluir afiliado" onClick={() => handleDelete(item)} />
+        </RowActions>
       )
     }
   ];
@@ -204,30 +191,42 @@ export default function AfiliadosPage() {
       </div>
 
       <Card className="p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex max-w-[480px] flex-1 gap-3 [&_.input-field-container]:mb-0">
+        <form
+          className="mb-5 flex flex-wrap items-end gap-4 [&_.input-field-container]:mb-0"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+        >
+          <div className="min-w-[200px] flex-1">
             <Input
-              placeholder="Buscar por afiliado ou PIX..."
-              value={searchName}
-              onChange={(e) => handleSearchInputChange(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              icon={<FontAwesomeIcon icon={faSearch} onClick={handleSearch} className="cursor-pointer" />}
+              label="Nome do afiliado"
+              placeholder="Ex.: Chanel"
+              value={filters.name}
+              onChange={(e) => setFilters((prev) => ({ ...prev, name: e.target.value }))}
+              icon={<FontAwesomeIcon icon={faSearch} />}
             />
           </div>
-          {appliedSearchName && (
-            <Button
-              variant="transparent"
-              size="sm" className="w-auto text-brand"
-              onClick={() => {
-                setSearchName("");
-                setPage(1);
-                setAppliedSearchName("");
-              }}
-            >
-              Limpar busca
+          <div className="min-w-[200px] flex-1">
+            <Input
+              label="Chave PIX"
+              placeholder="CPF, e-mail, telefone..."
+              value={filters.pix}
+              onChange={(e) => setFilters((prev) => ({ ...prev, pix: e.target.value }))}
+              icon={<FontAwesomeIcon icon={faKey} />}
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit" className="w-auto px-6">
+              Buscar
             </Button>
-          )}
-        </div>
+            {hasAppliedFilters && (
+              <Button type="button" variant="transparent" className="w-auto px-4 text-brand" onClick={handleClearSearch}>
+                Limpar
+              </Button>
+            )}
+          </div>
+        </form>
 
         <Table
           data={data}

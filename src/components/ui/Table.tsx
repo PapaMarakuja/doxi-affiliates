@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "./Button";
+import { ActionButton } from "./ActionButton";
 import { Skeleton } from "./Skeleton";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { scrollToElement } from "@/src/lib/utils";
 
@@ -181,23 +180,19 @@ export function Table<T extends object>({
           <div>Mostrando {displayData.length} de {actualTotalCount} registros</div>
 
           <div className="ui-table-pager">
-            <Button
-              className="ui-table-pager-btn"
+            <ActionButton
+              icon={faArrowLeft}
+              label="Página anterior"
               disabled={actualPage <= 1 || loading}
               onClick={() => handlePageChange(actualPage - 1)}
-              aria-label="Página anterior"
-            >
-              <FontAwesomeIcon icon={faArrowLeft} />
-            </Button>
+            />
             <span>Página {actualPage} de {totalPages}</span>
-            <Button
-              className="ui-table-pager-btn"
+            <ActionButton
+              icon={faArrowRight}
+              label="Próxima página"
               disabled={actualPage >= totalPages || loading}
               onClick={() => handlePageChange(actualPage + 1)}
-              aria-label="Próxima página"
-            >
-              <FontAwesomeIcon icon={faArrowRight} />
-            </Button>
+            />
           </div>
         </div>
       )}

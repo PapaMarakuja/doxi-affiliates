@@ -1,6 +1,6 @@
 import { getAuthenticatedUser } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { calculateOrderCommission } from "@/src/lib/utils";
+import { calculateOrderCommission, isCommissionReleased } from "@/src/lib/utils";
 import type { Coupon, Orders, Affiliate } from "@/src/types";
 
 export interface CouponStats {
@@ -10,10 +10,12 @@ export interface CouponStats {
   totalRevenue: number;
   totalDiscount: number;
   totalCommission: number;
+  totalCommissionPending: number;
   monthlyUses: number;
   monthlyRevenue: number;
   monthlyDiscount: number;
   monthlyCommission: number;
+  monthlyCommissionPending: number;
 }
 
 export interface CouponsPageData {
@@ -23,10 +25,13 @@ export interface CouponsPageData {
     totalRevenue: number;
     totalDiscount: number;
     totalCommission: number;
+    /** Comissão ainda nos 7 dias de garantia (pode ser reembolsada). */
+    totalCommissionPending: number;
     monthlyUses: number;
     monthlyRevenue: number;
     monthlyDiscount: number;
     monthlyCommission: number;
+    monthlyCommissionPending: number;
   };
 }
 
@@ -135,6 +140,8 @@ export async function GET(req: Request) {
     let grandMonthlyRevenue = 0;
     let grandMonthlyDiscount = 0;
     let grandMonthlyCommission = 0;
+    let grandTotalCommissionPending = 0;
+    let grandMonthlyCommissionPending = 0;
 
     const couponStats: CouponStats[] = typedCoupons.map((coupon) => {
       const matchedOrders =
@@ -185,6 +192,14 @@ export async function GET(req: Request) {
       grandMonthlyDiscount += monthlyDiscount;
       grandMonthlyCommission += monthlyCommission;
 
+      // Parte ainda nos 7 dias de garantia (pode ser reembolsada).
+      const pendingOf = (list: typeof matchedOrders) =>
+        list.filter((o) => !isCommissionReleased(o.created_at, now)).reduce((acc, o) => acc + calculateOrderCommission(o, commissionRate ?? 0), 0);
+      const totalCommissionPending = pendingOf(matchedOrders);
+      const monthlyCommissionPending = pendingOf(monthlyOrders);
+      grandTotalCommissionPending += totalCommissionPending;
+      grandMonthlyCommissionPending += monthlyCommissionPending;
+
       return {
         coupon,
         affiliate: affiliate
@@ -194,10 +209,12 @@ export async function GET(req: Request) {
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         totalDiscount: parseFloat(totalDiscount.toFixed(2)),
         totalCommission: parseFloat(totalCommission.toFixed(2)),
+        totalCommissionPending: parseFloat(totalCommissionPending.toFixed(2)),
         monthlyUses,
         monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
         monthlyDiscount: parseFloat(monthlyDiscount.toFixed(2)),
         monthlyCommission: parseFloat(monthlyCommission.toFixed(2)),
+        monthlyCommissionPending: parseFloat(monthlyCommissionPending.toFixed(2)),
       };
     });
 
@@ -212,6 +229,8 @@ export async function GET(req: Request) {
         monthlyRevenue: parseFloat(grandMonthlyRevenue.toFixed(2)),
         monthlyDiscount: parseFloat(grandMonthlyDiscount.toFixed(2)),
         monthlyCommission: parseFloat(grandMonthlyCommission.toFixed(2)),
+        totalCommissionPending: parseFloat(grandTotalCommissionPending.toFixed(2)),
+        monthlyCommissionPending: parseFloat(grandMonthlyCommissionPending.toFixed(2)),
       },
     };
 

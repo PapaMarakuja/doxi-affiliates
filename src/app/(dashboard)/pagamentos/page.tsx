@@ -154,6 +154,7 @@ export default function PagamentosPage() {
         <MetricCard
           icon={faMoneyBillTransfer}
           tone="green"
+          variant="highlight"
           label="Disponível para saque"
           loading={loading}
           valueClassName="text-success"

@@ -672,15 +672,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-main);
-}
-
-.ui-button.ui-table-pager-btn {
-  width: auto;
-  min-height: 0;
-  padding: 8px 10px;
 }
 
 .ui-table td.ui-table-td-wrap {

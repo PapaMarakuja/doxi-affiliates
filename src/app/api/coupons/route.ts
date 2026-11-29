@@ -52,6 +52,11 @@ export async function POST(request: NextRequest) {
     const cleanCode = body.code.trim().toUpperCase();
 
     if (body.id) {
+      const sameCode = await repo.getCouponByCode(cleanCode);
+      if (sameCode && sameCode.id !== body.id) {
+        return Response.json({ error: "Já existe um cupom com esse código." }, { status: 409 });
+      }
+
       const updates: Partial<Coupon> = {
         code: cleanCode,
         ...(body.discount_percentage !== undefined && { discount_percentage: body.discount_percentage }),

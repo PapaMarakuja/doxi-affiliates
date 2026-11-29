@@ -83,6 +83,19 @@ export interface OrderForCommission {
  * total_amount já vem líquido do desconto (Shopify current_total_price / Nuvemshop total): NÃO subtrair total_discounts de novo.
  * Comissão = BCC * (rate / 100)
  */
+/** Prazo de garantia: comissão de venda paga só fica garantida após 7 dias (mesma regra da RPC de saque). */
+export const COMMISSION_HOLD_DAYS = 7;
+
+export function isCommissionReleased(createdAt: string, now: Date = new Date()): boolean {
+  return now.getTime() - new Date(createdAt).getTime() >= COMMISSION_HOLD_DAYS * 86_400_000;
+}
+
+/** "R$ X garantido · R$ Y a confirmar" para cards de comissão. */
+export function formatCommissionSplit(total: number, pending: number): string {
+  if (pending <= 0) return "Tudo garantido";
+  return `${formatCurrency(Math.max(total - pending, 0))} garantido · ${formatCurrency(pending)} a confirmar`;
+}
+
 export function calculateOrderCommission(order: OrderForCommission, rate: number): number {
   const bcc = order.total_amount - (order.shipping_cost || 0);
   if (bcc <= 0 || rate <= 0) return 0;

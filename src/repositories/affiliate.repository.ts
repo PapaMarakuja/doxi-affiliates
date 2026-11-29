@@ -1,6 +1,11 @@
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/src/lib/supabase/server";
 import type { Affiliate, Coupon, Profile, ProfileWithEmail } from "@/src/types";
 
+export interface AffiliateSearchFilters {
+  name?: string;
+  pixKey?: string;
+}
+
 export class AffiliateRepository {
   async getProfileByUserId(userId: string): Promise<Profile | null> {
     const supabase = await createSupabaseServerClient();
@@ -109,7 +114,7 @@ export class AffiliateRepository {
   async getPaginatedAffiliates(
     page: number = 1,
     limit: number = 10,
-    searchName?: string,
+    filters: AffiliateSearchFilters = {},
     orderBy: string = "created_at",
     orderDesc: boolean = true
   ): Promise<{ data: Affiliate[]; count: number }> {
@@ -117,9 +122,9 @@ export class AffiliateRepository {
 
     let query = supabase.from("affiliates").select("*, coupons(*)", { count: "exact" });
 
-    if (searchName) {
-      query = query.or(`name.ilike.%${searchName}%,pix_key.ilike.%${searchName}%`);
-    }
+    // .ilike por coluna: o valor vai escapado (no .or() o texto digitado entrava cru na expressão do filtro)
+    if (filters.name) query = query.ilike("name", `%${filters.name}%`);
+    if (filters.pixKey) query = query.ilike("pix_key", `%${filters.pixKey}%`);
 
     query = query.order(orderBy, { ascending: !orderDesc });
 

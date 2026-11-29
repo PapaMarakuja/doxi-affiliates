@@ -57,6 +57,10 @@
   /* Commission colors (Default: Sky Blue) */
   --commission-color: #0284c7;
   --commission-bg: rgba(2, 132, 199, 0.08);
+
+  /* Scrollbar */
+  --scrollbar-thumb: rgba(32, 68, 87, 0.22);
+  --scrollbar-thumb-hover: var(--pink-dark);
 }
 
 
@@ -111,5 +115,9 @@
   /* Commission colors (Default: Sky Blue - Dark Mode) */
   --commission-color: #38bdf8;
   --commission-bg: rgba(56, 189, 248, 0.12);
+
+  /* Scrollbar */
+  --scrollbar-thumb: rgba(148, 180, 200, 0.22);
+  --scrollbar-thumb-hover: var(--pink-dark);
 }
 

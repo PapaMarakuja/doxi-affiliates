@@ -1,6 +1,6 @@
 import { getAuthenticatedAffiliate } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { calculateOrderCommission, getAffiliateDataStartDate, getOrderItemName } from "@/src/lib/utils";
+import { calculateOrderCommission, getAffiliateDataStartDate, getOrderItemName, isCommissionReleased } from "@/src/lib/utils";
 import type { OrderWithItems } from "@/src/types/orders";
 
 export async function GET(request: Request) {
@@ -77,14 +77,8 @@ export async function GET(request: Request) {
     const sales = ((ordersData || []) as unknown as OrderWithItems[]).map((o) => {
       const commission = calculateOrderCommission(o, rate);
 
-      // Determine if it's paid or pending (warranty period)
-      // Generic logic: if paid and older than 7 days, it's liberated.
-      // Otherwise it's pending.
-      const orderDate = new Date(o.created_at);
-      const daysSinceOrder = Math.floor((now.getTime() - orderDate.getTime()) / (1000 * 3600 * 24));
-
       const isPaid = o.financial_status === "paid";
-      const isLiberated = isPaid && daysSinceOrder >= 7;
+      const isLiberated = isPaid && isCommissionReleased(o.created_at, now);
       // Sync maps "cancelled before payment" to unpaid; show it as cancelled with no earnings instead of "Aguardando Pagamento".
       const isCancelledUnpaid = !!o.cancelled_at && o.financial_status === "unpaid";
 

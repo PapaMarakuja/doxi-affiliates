@@ -125,7 +125,6 @@ export default function DashboardLayout({ children, user, profile, affiliate }: 
                 onMobileClose={() => setMobileOpen(false)}
               />
               <DashboardHeader
-                sidebarCollapsed={collapsed}
                 onMobileMenuToggle={() => setMobileOpen(!mobileOpen)}
                 pageTitle={pageTitle}
                 user={user}

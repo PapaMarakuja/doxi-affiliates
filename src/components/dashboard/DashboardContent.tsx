@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {
   faTicket,
   faCoins,
@@ -15,23 +16,14 @@ import {
   faCopy,
   faRocket,
 } from '@fortawesome/free-solid-svg-icons';
-import {
-  AreaChart,
-  Area,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from 'recharts';
 import type { DashboardData, Affiliate, Coupon } from '@/src/types';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useToast } from '@/src/contexts/ToastContext';
 import { Card } from '@/src/components/ui/Card';
-import { formatCurrency, formatNumber, getAffiliateLink } from '@/src/lib/utils';
+import { DashboardCharts } from './DashboardCharts';
+import { AdminOverview } from './AdminOverview';
+import { MetricCard, type MetricTone, type MetricVariant } from '@/src/components/ui/MetricCard';
+import { formatCommissionSplit, formatCurrency, formatNumber, getAffiliateLink } from '@/src/lib/utils';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -42,75 +34,11 @@ const AFFILIATE_VISIBLE_STATS = new Set([
   'monthly-commissions',
 ]);
 
-// ── Custom Tooltip ─────────────────────────────────────────────────────────────
-
-interface TooltipPayloadItem {
-  value: number;
-}
-
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: TooltipPayloadItem[];
-  label?: string;
-}
-
-const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className='dash-chart-tooltip-wrapper'>
-        <div className='dash-chart-tooltip-header'>
-          <span className='dash-chart-tooltip-dot' />
-          <span className='dash-chart-tooltip-label'>{label}</span>
-        </div>
-        <div className='dash-chart-tooltip-body'>
-          <span className='dash-chart-tooltip-value'>{formatCurrency(payload[0].value)}</span>
-          <span className='dash-chart-tooltip-sub'>Comissão total</span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
-// ── Component ──────────────────────────────────────────────────────────────────
-
-type ChartMode = 'monthly' | 'daily';
-
-const EMPTY_CHART = Array.from({ length: 12 }, (_, i) => ({
-  label: [
-    'Jan',
-    'Fev',
-    'Mar',
-    'Abr',
-    'Mai',
-    'Jun',
-    'Jul',
-    'Ago',
-    'Set',
-    'Out',
-    'Nov',
-    'Dez',
-  ][i],
-  value: 0,
-}));
-
-const EMPTY_DAILY = [
-  { label: 'Segunda', value: 0 },
-  { label: 'Terça', value: 0 },
-  { label: 'Quarta', value: 0 },
-  { label: 'Quinta', value: 0 },
-  { label: 'Sexta', value: 0 },
-  { label: 'Sábado', value: 0 },
-  { label: 'Domingo', value: 0 },
-];
-
 export default function DashboardContent() {
   const { addToast } = useToast();
-  const [chartMode, setChartMode] = useState<ChartMode>('monthly');
   const [syncing, setSyncing] = useState(false);
   const [fullSyncing, setFullSyncing] = useState(false);
   const [lastSyncSuccess, setLastSyncSuccess] = useState(false);
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [dashData, setDashData] = useState<DashboardData | null>(null);
   const [benefitsData, setBenefitsData] = useState<{ affiliate: Affiliate; coupons: Coupon[] } | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -202,57 +130,57 @@ export default function DashboardContent() {
   const canSync = !syncing && !fullSyncing;
 
   // Stats derivados dos dados reais
-  const stats = [
+  const stats: { id: string; label: string; icon: IconDefinition; value: string; tone: MetricTone; variant?: MetricVariant; hint?: string }[] = [
     {
       id: 'active-coupons',
       label: 'Cupons Ativos',
       icon: faTicket,
       value: dashData ? formatNumber(dashData.stats.activeCoupons) : '—',
-      accentClass: 'stat-card-icon--pink',
+      tone: 'pink',
     },
     {
       id: 'coupon-sales',
       label: 'Vendas Totais',
       icon: faBagShopping,
       value: dashData ? formatNumber(dashData.stats.couponSales) : '—',
-      accentClass: 'stat-card-icon--amber',
+      tone: 'amber',
     },
     {
       id: 'total-revenue',
       label: 'Receita Total',
       icon: faChartSimple,
       value: dashData ? formatCurrency(dashData.stats.totalRevenue) : '—',
-      accentClass: 'stat-card-icon--navy',
+      tone: 'navy',
     },
     {
       id: 'monthly-revenue',
       label: 'Receita do Mês',
       icon: faChartSimple,
       value: dashData ? formatCurrency(dashData.stats.monthlyRevenue) : '—',
-      accentClass: 'stat-card-icon--navy',
+      tone: 'navy',
     },
     {
       id: 'total-commissions',
       label: 'Comissões Totais',
       icon: faCoins,
       value: dashData ? formatCurrency(dashData.stats.totalCommissions) : '—',
-      accentClass: 'stat-card-icon--green',
+      hint: dashData ? formatCommissionSplit(dashData.stats.totalCommissions, dashData.stats.totalCommissionsPending) : undefined,
+      tone: 'green',
+      variant: 'highlight',
     },
     {
       id: 'monthly-commissions',
       label: 'Comissões do Mês',
       icon: faCalendarDay,
       value: dashData ? formatCurrency(dashData.stats.monthlyCommissions) : '—',
-      accentClass: 'stat-card-icon--blue',
+      hint: dashData ? formatCommissionSplit(dashData.stats.monthlyCommissions, dashData.stats.monthlyCommissionsPending) : undefined,
+      tone: 'blue',
     },
   ];
   const visibleStats = isAdmin
     ? stats
     : stats.filter((stat) => AFFILIATE_VISIBLE_STATS.has(stat.id));
 
-  const chartMonthlyData = dashData?.chartMonthly ?? EMPTY_CHART;
-  console.log("🚀 ~ DashboardContent ~ chartMonthlyData:", chartMonthlyData)
-  const chartDailyData = dashData?.chartDaily ?? EMPTY_DAILY;
 
   const featuredCoupon = benefitsData?.coupons.find(c => c.active && c.discount_percentage !== null) ||
     (benefitsData?.coupons && benefitsData.coupons.length > 0 ? benefitsData.coupons[0] : null);
@@ -265,26 +193,18 @@ export default function DashboardContent() {
 
   return (
     <div className='dash-page'>
-      <div className='dash-stats-grid'>
+      <div className='metric-grid metric-grid--3'>
         {visibleStats.map((stat) => (
-          <div
+          <MetricCard
             key={stat.id}
-            className={`dash-stat-card ${initialLoading ? 'dash-stat-card--skeleton' : ''}`}
-          >
-            <div className={`dash-stat-icon-wrapper ${stat.accentClass}`}>
-              <FontAwesomeIcon icon={stat.icon} />
-            </div>
-            <div className='dash-stat-content'>
-              <span className='dash-stat-label'>{stat.label}</span>
-              <div className='dash-stat-value'>
-                {initialLoading ? (
-                  <Skeleton width="100px" height="28px" />
-                ) : (
-                  stat.value
-                )}
-              </div>
-            </div>
-          </div>
+            icon={stat.icon}
+            label={stat.label}
+            tone={stat.tone}
+            variant={stat.variant}
+            loading={initialLoading}
+            value={stat.value}
+            hint={stat.hint}
+          />
         ))}
       </div>
 
@@ -370,123 +290,8 @@ export default function DashboardContent() {
         </Card>
       )}
 
-      <div className='dash-main-card'>
-        <div className='dash-chart-header'>
-          <h3 className='dash-chart-title'>
-            <FontAwesomeIcon
-              icon={faChartSimple}
-              className='mr-2 text-base text-muted'
-            />
-            Desempenho de Comissões
-          </h3>
-          <div className='dash-chart-controls'>
-            <button
-              className={`dash-chart-btn ${chartMode === 'monthly' ? 'dash-chart-btn--active' : ''}`}
-              onClick={() => setChartMode('monthly')}
-            >
-              Mensal
-            </button>
-            <button
-              className={`dash-chart-btn ${chartMode === 'daily' ? 'dash-chart-btn--active' : ''}`}
-              onClick={() => setChartMode('daily')}
-            >
-              Diário
-            </button>
-          </div>
-        </div>
+      <DashboardCharts data={dashData?.chartMonthly ?? []} loading={initialLoading} />
 
-        <div className='dash-chart-container'>
-          <ResponsiveContainer width='100%' height='100%'>
-            {chartMode === 'daily' ? (
-              <AreaChart
-                data={chartDailyData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
-              >
-                <defs>
-                  <linearGradient id='colorValue' x1='0' y1='0' x2='0' y2='1'>
-                    <stop offset='5%' stopColor='#F1A4AC' stopOpacity={0.3} />
-                    <stop offset='95%' stopColor='#F1A4AC' stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray='3 3'
-                  vertical={false}
-                  stroke='var(--border)'
-                  opacity={0.5}
-                />
-                <XAxis
-                  dataKey='label'
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                  dy={10}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                  tickFormatter={(v) => `R$ ${v}`}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type='monotone'
-                  dataKey='value'
-                  stroke='#F1A4AC'
-                  strokeWidth={5}
-                  fillOpacity={1}
-                  fill='url(#colorValue)'
-                  activeDot={{ r: 8, strokeWidth: 0, fill: '#F1A4AC' }}
-                />
-              </AreaChart>
-            ) : (
-              <BarChart
-                data={chartMonthlyData}
-                margin={{ top: 10, right: 10, left: 0, bottom: 10 }}
-                onMouseMove={(state) => {
-                  if (typeof state.activeTooltipIndex === 'number') {
-                    setHoverIndex(state.activeTooltipIndex);
-                  } else {
-                    setHoverIndex(null);
-                  }
-                }}
-                onMouseLeave={() => setHoverIndex(null)}
-              >
-                <CartesianGrid
-                  strokeDasharray='3 3'
-                  vertical={false}
-                  stroke='var(--border)'
-                  opacity={0.5}
-                />
-                <XAxis
-                  dataKey='label'
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                  dy={10}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: 'var(--text-muted)', fontSize: 12 }}
-                  tickFormatter={(v) => `R$ ${v}`}
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(241, 164, 172, 0.05)' }}
-                  content={<CustomTooltip />}
-                />
-                <Bar dataKey='value' fill='#F1A4AC' radius={[6, 6, 0, 0]} barSize={60}>
-                  {chartMonthlyData.map((_, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fillOpacity={hoverIndex === null || hoverIndex === index ? 1 : 0.6}
-                      className='transition-all duration-300'
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            )}
-          </ResponsiveContainer>
-        </div>
 
         <div className='dash-footer-sync'>
           <div className='dash-sync-message'>
@@ -550,19 +355,9 @@ export default function DashboardContent() {
             </button>
           </div>
         </div>
-      </div>
+
+      {isAdmin && <AdminOverview />}
     </div>
   );
 }
 
-function formatRemainingTime(totalSeconds: number) {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  if (hours > 0) {
-    return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-  }
-
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}

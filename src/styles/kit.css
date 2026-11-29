@@ -5,8 +5,7 @@
    ========================================= */
 
 /* ── Icon tile ── */
-.icon-tile,
-.dash-stat-icon-wrapper {
+.icon-tile {
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -26,66 +25,164 @@
   font-size: 15px;
 }
 
-.stat-card-icon--pink {
-  background: linear-gradient(135deg, rgba(245, 184, 191, 0.25), rgba(241, 164, 172, 0.42));
-  color: var(--pink-dark);
-}
-
-.stat-card-icon--green {
-  background: color-mix(in srgb, var(--success) 12%, transparent);
-  color: var(--success);
-}
-
-.stat-card-icon--blue {
-  background: color-mix(in srgb, var(--info) 12%, transparent);
-  color: var(--info);
-}
-
-.stat-card-icon--amber {
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
-  color: var(--warning);
-}
-
-.stat-card-icon--red {
-  background: color-mix(in srgb, var(--error) 12%, transparent);
-  color: var(--error);
-}
-
-.stat-card-icon--purple {
-  background: rgba(168, 85, 247, 0.12);
-  color: #a855f7;
-}
-
-.stat-card-icon--navy {
-  background: rgba(32, 68, 87, 0.1);
-  color: var(--navy);
-}
-
-.dark .stat-card-icon--navy {
-  background: rgba(148, 180, 200, 0.12);
-  color: #9DB8C9;
-}
-
-/* ── Metric card (icon + label + value) ── */
+/* ── Stat card (MetricCard): texto à esquerda, ícone solto à direita, dachshund de marca d'água ──
+   Tipos: --default (KPI), --highlight (número principal, fundo da marca), --compact (secundários).
+   Tons: definem --stat-tone (ícone + marca d'água). */
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 20px;
 }
 
-.ui-card.metric-card {
+/* Grade fixa de 3 colunas (ex.: dashboard com 6 KPIs) */
+@media (min-width: 640px) {
+  .metric-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .metric-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.metric-grid--compact {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.ui-card.stat-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
+  align-items: flex-start;
+  min-height: 118px;
+  padding: 22px 24px;
   border: 1px solid var(--border);
-  transition: border-color 0.2s ease;
+  container-type: inline-size;
+  transition: border-color 0.2s ease, transform 0.2s ease;
 }
 
-.ui-card.metric-card:hover {
-  border-color: var(--pink-light);
+.ui-card.stat-card:hover {
+  border-color: color-mix(in srgb, var(--stat-tone) 55%, var(--border));
+  transform: translateY(-2px);
 }
 
+.stat-card-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 40px;
+}
+
+.stat-card-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stat-card-value {
+  /* Encolhe com a largura do card em vez de quebrar o número */
+  font-size: clamp(20px, 10.5cqi, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--text-main);
+}
+
+.stat-card-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stat-card-icon {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 1;
+  font-size: 20px;
+  color: var(--stat-tone);
+}
+
+.stat-card-shape {
+  position: absolute;
+  right: -26px;
+  bottom: -18px;
+  width: 150px;
+  height: auto;
+  fill: currentColor;
+  color: var(--stat-tone);
+  opacity: 0.1;
+  pointer-events: none;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.dark .stat-card-shape {
+  opacity: 0.12;
+}
+
+.ui-card.stat-card:hover .stat-card-shape {
+  transform: translateX(-6px);
+  opacity: 0.16;
+}
+
+/* Compact: números secundários */
+.ui-card.stat-card--compact {
+  min-height: 92px;
+  padding: 16px 18px;
+}
+
+.stat-card--compact .stat-card-value {
+  font-size: clamp(16px, 9cqi, 20px);
+}
+
+.stat-card--compact .stat-card-icon {
+  top: 16px;
+  right: 16px;
+  font-size: 16px;
+}
+
+.stat-card--compact .stat-card-shape {
+  width: 116px;
+  right: -22px;
+  bottom: -16px;
+}
+
+/* Highlight: número principal da tela */
+.ui-card.stat-card--highlight {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--pink-light) 0%, var(--pink-dark) 100%);
+}
+
+.stat-card--highlight .stat-card-label,
+.stat-card--highlight .stat-card-hint {
+  color: color-mix(in srgb, var(--navy) 75%, transparent);
+}
+
+.stat-card--highlight .stat-card-value,
+.stat-card--highlight .stat-card-value.text-success,
+.stat-card--highlight .stat-card-icon {
+  color: var(--navy);
+}
+
+.stat-card--highlight .stat-card-shape,
+.dark .stat-card--highlight .stat-card-shape {
+  color: #fff;
+  opacity: 0.35;
+}
+
+/* Padrão com 1 classe para os tons abaixo (mesma especificidade, vêm depois) sobrescreverem */
+.stat-card         { --stat-tone: var(--pink-dark); }
+.stat-card--pink   { --stat-tone: var(--pink-dark); }
+.stat-card--green  { --stat-tone: var(--success); }
+.stat-card--blue   { --stat-tone: var(--info); }
+.stat-card--amber  { --stat-tone: var(--warning); }
+.stat-card--red    { --stat-tone: var(--error); }
+.stat-card--purple { --stat-tone: #a855f7; }
+.stat-card--navy   { --stat-tone: var(--navy); }
+.dark .stat-card--navy { --stat-tone: #9DB8C9; }
+
+/* Rótulos/valores avulsos (modais, painéis internos) */
 .metric-label {
   font-size: 13px;
   font-weight: 600;
@@ -375,26 +472,6 @@
 }
 
 /* ── Circle back button ── */
-.back-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  font-size: 14px;
-  color: var(--text-main);
-  background: var(--hover);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease;
-}
-
-.back-btn:hover {
-  transform: scale(1.05);
-  background: var(--border);
-}
 
 /* ── Dashed empty placeholder ── */
 .empty-dashed {
@@ -673,4 +750,116 @@
   border: 1px solid currentColor;
   border-radius: 6px;
   opacity: 0.9;
+}
+
+/* ── Action button (ações de linha em tabelas) ── */
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.action-button {
+  --action-tone: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.action-button:hover:not(:disabled),
+.action-button:focus-visible {
+  color: var(--action-tone);
+  border-color: color-mix(in srgb, var(--action-tone) 45%, transparent);
+  background: color-mix(in srgb, var(--action-tone) 12%, transparent);
+  outline: none;
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.action-button-spinner {
+  width: 14px;
+  height: 14px;
+}
+
+.action-button--info    { --action-tone: var(--info); }
+.action-button--success { --action-tone: var(--success); }
+.action-button--warning { --action-tone: var(--warning); }
+.action-button--danger  { --action-tone: var(--error); }
+
+/* ── Altura única de controles dentro do painel ──
+   Campos, selects, seletores de aba e botões lado a lado ficam alinhados.
+   O fluxo de cadastro/login (fora de .dash-content) mantém os tamanhos maiores. */
+.dash-content {
+  --control-h: 44px;
+}
+
+.dash-content .ui-button:not(.ui-button--circle):not(.ui-button--sm):not(.ui-button--lg) {
+  height: var(--control-h);
+  min-height: var(--control-h);
+  padding: 0 20px;
+  font-size: 14px;
+}
+
+.dash-content input.input-field,
+.dash-content .select-trigger .input-field {
+  height: var(--control-h);
+  min-height: var(--control-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 14px;
+}
+
+.dash-content .segmented {
+  height: var(--control-h);
+}
+
+.dash-content .segmented-option {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ── Pill toggle (escolha rápida dentro de um card, ex.: ordenar ranking) ── */
+.pill-toggle {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pill-toggle-option {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.pill-toggle-option:hover {
+  color: var(--text-main);
+}
+
+.pill-toggle-option--active,
+.pill-toggle-option--active:hover {
+  border-color: transparent;
+  background: var(--pink-light);
+  color: var(--navy);
 }

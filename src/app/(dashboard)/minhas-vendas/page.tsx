@@ -189,7 +189,7 @@ export default function MinhasVendasPage() {
   return (
     <div className="flex flex-col gap-8">
       <div className="metric-grid">
-        <MetricCard icon={faMoneyBillWave} tone="blue" label="Ganhos Acumulados" loading={loading} value={formatCurrency(stats.totalCommissions)} />
+        <MetricCard icon={faMoneyBillWave} tone="blue" variant="highlight" label="Ganhos Acumulados" loading={loading} value={formatCurrency(stats.totalCommissions)} />
         <MetricCard icon={faClockRotateLeft} tone="amber" label="Saldo a Liberar" loading={loading} value={formatCurrency(stats.pendingCommissions)} />
         <MetricCard icon={faChartLine} tone="purple" label="Total de Indicações" loading={loading} value={stats.totalConversions} />
       </div>

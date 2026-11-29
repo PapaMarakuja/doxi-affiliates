@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faTicket,
+  faSearch,
+  faUser,
   faPlus,
   faArrowsRotate,
   faBagShopping,
@@ -14,45 +16,20 @@ import {
   faCalendarCheck,
   faArrowDownWideShort,
   faHandHoldingDollar,
-  faTrash,
-  faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons';
 import { CouponCreateModal } from '@/src/components/ui/CouponCreateModal';
 import { Select } from '@/src/components/ui/Select';
+import { Input } from '@/src/components/ui/Input';
 import { Skeleton } from '@/src/components/ui/Skeleton';
+import { MetricCard } from '@/src/components/ui/MetricCard';
+import { CouponCard } from './CouponCard';
 import { useToast } from '@/src/contexts/ToastContext';
 import { useConfirmDialog } from '@/src/contexts/ConfirmDialogContext';
 import type { Coupon } from '@/src/types';
-import { formatCurrency, formatNumber } from '@/src/lib/utils';
+import type { CouponStats, CouponsPageData } from '@/src/app/api/coupons/stats/route';
+import { formatCommissionSplit, formatCurrency, formatNumber } from '@/src/lib/utils';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
-
-interface CouponStats {
-  coupon: Coupon;
-  affiliate: { name: string; commission_rate: number | null } | null;
-  totalUses: number;
-  totalRevenue: number;
-  totalDiscount: number;
-  totalCommission: number;
-  monthlyUses: number;
-  monthlyRevenue: number;
-  monthlyDiscount: number;
-  monthlyCommission: number;
-}
-
-interface CouponsPageData {
-  coupons: CouponStats[];
-  totals: {
-    totalUses: number;
-    totalRevenue: number;
-    totalDiscount: number;
-    totalCommission: number;
-    monthlyUses: number;
-    monthlyRevenue: number;
-    monthlyDiscount: number;
-    monthlyCommission: number;
-  };
-}
 
 // ── Sort Options ───────────────────────────────────────────────────────────────
 
@@ -166,6 +143,8 @@ const monthOptions = MONTHS.map((m, i) => ({
   label: m,
 }));
 
+const NO_AFFILIATE = '__none__';
+
 const sortDirOptions = [
   { value: 'desc', label: 'Decrescente' },
   { value: 'asc', label: 'Crescente' },
@@ -182,6 +161,9 @@ export default function CuponsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [deletingCouponId, setDeletingCouponId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
+  const [codeFilter, setCodeFilter] = useState('');
+  const [affiliateFilter, setAffiliateFilter] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>(getStoredSort);
   const [sortDir, setSortDir] = useState<SortDirection>(getStoredDir);
 
@@ -242,14 +224,10 @@ export default function CuponsPage() {
 
   // Cupom criado → recarrega da base
   const handleCouponCreated = useCallback(
-    async (coupon: Coupon) => {
-      addToast({
-        message: `Cupom ${coupon.code} cadastrado com sucesso!`,
-        type: 'success',
-      });
+    async () => {
       await loadData();
     },
-    [addToast, loadData]
+    [loadData]
   );
 
   const handleDeleteCoupon = useCallback(
@@ -290,10 +268,12 @@ export default function CuponsPage() {
               totalRevenue: prev.totals.totalRevenue - removed.totalRevenue,
               totalDiscount: prev.totals.totalDiscount - removed.totalDiscount,
               totalCommission: prev.totals.totalCommission - removed.totalCommission,
+              totalCommissionPending: prev.totals.totalCommissionPending - removed.totalCommissionPending,
               monthlyUses: prev.totals.monthlyUses - removed.monthlyUses,
               monthlyRevenue: prev.totals.monthlyRevenue - removed.monthlyRevenue,
               monthlyDiscount: prev.totals.monthlyDiscount - removed.monthlyDiscount,
               monthlyCommission: prev.totals.monthlyCommission - removed.monthlyCommission,
+              monthlyCommissionPending: prev.totals.monthlyCommissionPending - removed.monthlyCommissionPending,
             },
           };
         });
@@ -316,6 +296,27 @@ export default function CuponsPage() {
   const sortedCoupons = useMemo(
     () => sortCoupons(data?.coupons ?? [], sortKey, sortDir),
     [data?.coupons, sortKey, sortDir]
+  );
+
+  // Afiliados que têm cupom, para o filtro (+ opção "Sem afiliado")
+  const affiliateOptions = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const cs of data?.coupons ?? []) {
+      if (cs.coupon.affiliate_id && cs.affiliate) byId.set(cs.coupon.affiliate_id, cs.affiliate.name);
+    }
+    const options = [...byId].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+    return [{ value: NO_AFFILIATE, label: 'Sem afiliado' }, ...options];
+  }, [data?.coupons]);
+
+  const visibleCoupons = useMemo(() => {
+    const term = codeFilter.trim().toUpperCase();
+    return sortedCoupons.filter(
+      (cs) =>
+        (!term || cs.coupon.code.toUpperCase().includes(term)) &&
+        (!affiliateFilter ||
+          (affiliateFilter === NO_AFFILIATE ? !cs.coupon.affiliate_id : cs.coupon.affiliate_id === affiliateFilter))
+    );
+  }, [sortedCoupons, codeFilter, affiliateFilter]
   );
 
   const displayMonthName = MONTHS[filterMonth - 1];
@@ -404,43 +405,11 @@ export default function CuponsPage() {
               <FontAwesomeIcon icon={faCalendarDay} />
               {displayMonthName} {filterYear}
             </p>
-            <div className='cupons-totals-grid'>
-              <div className='cupons-total-card cupons-total-card--monthly'>
-                <div className='cupons-total-icon stat-card-icon--amber'>
-                  <FontAwesomeIcon icon={faBagShopping} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Usos no mês</span>
-                  <span className='cupons-total-value'>{formatNumber(totals.monthlyUses)}</span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--monthly'>
-                <div className='cupons-total-icon stat-card-icon--green'>
-                  <FontAwesomeIcon icon={faChartBar} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Receita no mês</span>
-                  <span className='cupons-total-value'>{formatCurrency(totals.monthlyRevenue)}</span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--monthly'>
-                <div className='cupons-total-icon stat-card-icon--pink'>
-                  <FontAwesomeIcon icon={faCalendarCheck} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Descontos no mês</span>
-                  <span className='cupons-total-value'>{formatCurrency(totals.monthlyDiscount)}</span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--monthly'>
-                <div className='cupons-total-icon stat-card-icon--blue'>
-                  <FontAwesomeIcon icon={faHandHoldingDollar} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Comissões no mês</span>
-                  <span className='cupons-total-value'>{formatCurrency(totals.monthlyCommission)}</span>
-                </div>
-              </div>
+            <div className='metric-grid'>
+              <MetricCard icon={faBagShopping} tone='amber' label='Usos no mês' value={formatNumber(totals.monthlyUses)} />
+              <MetricCard icon={faChartBar} tone='green' label='Receita no mês' value={formatCurrency(totals.monthlyRevenue)} />
+              <MetricCard icon={faCalendarCheck} tone='pink' label='Descontos no mês' value={formatCurrency(totals.monthlyDiscount)} />
+              <MetricCard icon={faHandHoldingDollar} tone='blue' variant='highlight' label='Comissões no mês' value={formatCurrency(totals.monthlyCommission)} hint={formatCommissionSplit(totals.monthlyCommission, totals.monthlyCommissionPending)} />
             </div>
 
             {/* Totais gerais (secundários) */}
@@ -448,51 +417,11 @@ export default function CuponsPage() {
               <FontAwesomeIcon icon={faCoins} />
               Total geral
             </p>
-            <div className='cupons-totals-grid cupons-totals-grid--secondary'>
-              <div className='cupons-total-card cupons-total-card--secondary'>
-                <div className='cupons-total-icon stat-card-icon--amber'>
-                  <FontAwesomeIcon icon={faBagShopping} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Usos totais</span>
-                  <span className='cupons-total-value cupons-total-value--secondary'>
-                    {formatNumber(totals.totalUses)}
-                  </span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--secondary'>
-                <div className='cupons-total-icon stat-card-icon--green'>
-                  <FontAwesomeIcon icon={faCoins} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Receita total</span>
-                  <span className='cupons-total-value cupons-total-value--secondary'>
-                    {formatCurrency(totals.totalRevenue)}
-                  </span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--secondary'>
-                <div className='cupons-total-icon stat-card-icon--pink'>
-                  <FontAwesomeIcon icon={faPercent} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Descontos totais</span>
-                  <span className='cupons-total-value cupons-total-value--secondary'>
-                    {formatCurrency(totals.totalDiscount)}
-                  </span>
-                </div>
-              </div>
-              <div className='cupons-total-card cupons-total-card--secondary'>
-                <div className='cupons-total-icon stat-card-icon--blue'>
-                  <FontAwesomeIcon icon={faHandHoldingDollar} />
-                </div>
-                <div className='cupons-total-content'>
-                  <span className='cupons-total-label'>Comissões totais</span>
-                  <span className='cupons-total-value cupons-total-value--secondary'>
-                    {formatCurrency(totals.totalCommission)}
-                  </span>
-                </div>
-              </div>
+            <div className='metric-grid metric-grid--compact'>
+              <MetricCard variant='compact' icon={faBagShopping} tone='amber' label='Usos totais' value={formatNumber(totals.totalUses)} />
+              <MetricCard variant='compact' icon={faCoins} tone='green' label='Receita total' value={formatCurrency(totals.totalRevenue)} />
+              <MetricCard variant='compact' icon={faPercent} tone='pink' label='Descontos totais' value={formatCurrency(totals.totalDiscount)} />
+              <MetricCard variant='compact' icon={faHandHoldingDollar} tone='blue' label='Comissões totais' value={formatCurrency(totals.totalCommission)} hint={formatCommissionSplit(totals.totalCommission, totals.totalCommissionPending)} />
             </div>
           </div>
         )}
@@ -517,13 +446,28 @@ export default function CuponsPage() {
                 ))}
               </div>
             </div>
-            <div className='cupons-sort-dir'>
+            <div className='grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_2fr_1fr] [&_.input-field-container]:mb-0'>
+              <Input
+                label='Código do cupom'
+                placeholder='Ex.: CHANEL'
+                value={codeFilter}
+                onChange={(e) => setCodeFilter(e.target.value)}
+                icon={<FontAwesomeIcon icon={faSearch} />}
+              />
               <Select
+                label='Afiliado'
+                placeholder='Todos os afiliados'
+                options={affiliateOptions}
+                value={affiliateFilter}
+                onChange={(val) => setAffiliateFilter((val as string | null) ?? null)}
+                icon={<FontAwesomeIcon icon={faUser} />}
+              />
+              <Select
+                label='Ordem'
                 options={sortDirOptions}
                 value={sortDir}
                 onChange={(val) => handleDirChange(val as SortDirection)}
                 clearable={false}
-                className='w-fit min-w-[160px]'
               />
             </div>
           </div>
@@ -533,14 +477,12 @@ export default function CuponsPage() {
           <div className='cupons-loading-grid'>
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className='coupon-card cupons-card-skeleton'>
-                <div className='coupon-card-header'>
-                  <div className='coupon-card-icon'>
-                    <FontAwesomeIcon icon={faTicket} />
-                  </div>
-                  <Skeleton width="80px" height="20px" borderRadius="20px" />
+                <Skeleton width="110px" height="22px" />
+                <Skeleton width="160px" height="14px" />
+                <div className='coupon-card-stats'>
+                  {[1, 2, 3, 4].map((j) => <Skeleton key={j} width="80px" height="34px" />)}
                 </div>
-                <Skeleton width="120px" height="32px" className="mb-2" />
-                <Skeleton width="60px" height="16px" />
+                <Skeleton width="100%" height="14px" />
               </div>
             ))}
           </div>
@@ -557,122 +499,42 @@ export default function CuponsPage() {
             </button>
           </div>
         ) : (
+          visibleCoupons.length === 0 ? (
+            <div className='cupons-empty'>
+              <FontAwesomeIcon icon={faSearch} className='cupons-empty-icon' />
+              <p>Nenhum cupom encontrado com esses filtros.</p>
+              <button
+                className='ui-button w-fit ui-button--transparent'
+                onClick={() => { setCodeFilter(''); setAffiliateFilter(null); }}
+              >
+                Limpar filtros
+              </button>
+            </div>
+          ) : (
           <div className={`coupon-grid${filterLoading ? ' cupons-data-area--loading' : ''}`}>
-            {sortedCoupons.map((cs) => {
-              const hasAffiliate = !!cs.affiliate;
-              const hasMonthlyCommission = hasAffiliate && cs.monthlyCommission > 0;
-              const hasTotalCommission = hasAffiliate && cs.totalCommission > 0;
-
-              return (
-                <div
-                  key={cs.coupon.id}
-                  className={`coupon-card ${!cs.coupon.active ? 'coupon-card--inactive' : ''}`}
-                >
-                  <div className='coupon-card-header'>
-                    <div className='coupon-card-icon'>
-                      <FontAwesomeIcon icon={faTicket} />
-                    </div>
-                    <span className='coupon-card-code'>{cs.coupon.code}</span>
-                    {!cs.coupon.active && (
-                      <span className='cupons-badge-inactive'>Inativo</span>
-                    )}
-                  </div>
-
-                  {/* Hero — valores do mês em destaque */}
-                  <p className='cupons-card-month-label'>{displayMonthName}</p>
-                  {hasMonthlyCommission ? (
-                    <div className='cupons-card-hero'>
-                      <span className='coupon-card-value m-0'>
-                        {formatCurrency(cs.monthlyRevenue)}
-                      </span>
-                      <span className='cupons-card-hero-separator'>|</span>
-                      <span
-                        className='cupons-card-hero-revenue relative -top-0.5 self-center'
-                      >
-                        {formatCurrency(cs.monthlyCommission)}
-                      </span>
-                    </div>
-                  ) : (
-                    <p className='coupon-card-value'>{formatCurrency(cs.monthlyRevenue)}</p>
-                  )}
-
-                  <p className='coupon-card-uses'>
-                    {formatNumber(cs.monthlyUses)} uso{cs.monthlyUses !== 1 ? 's' : ''} no mês
-                    {cs.monthlyDiscount > 0 && (
-                      <span className='cupons-card-discount-inline'>
-                        {' '}
-                        · {formatCurrency(cs.monthlyDiscount)} desc.
-                      </span>
-                    )}
-                  </p>
-
-                  {/* Total (secundário) */}
-                  <div className='cupons-card-total-row'>
-                    <span className='cupons-card-total-label'>Total:</span>
-                    <span className='cupons-card-total-value'>
-                      {formatCurrency(cs.totalRevenue)}
-                      {hasTotalCommission && (
-                        <>
-                          <span className='cupons-card-monthly-sep'>|</span>
-                          <span className='cupons-card-monthly-commission'>
-                            {formatCurrency(cs.totalCommission)}
-                          </span>
-                        </>
-                      )}{' '}
-                      · {cs.totalUses} uso{cs.totalUses !== 1 ? 's' : ''}
-                    </span>
-                  </div>
-
-                  {/* Badges — desconto e comissão lado a lado */}
-                  <div className='cupons-card-badges'>
-                    {cs.coupon.discount_percentage !== null && (
-                      <div className='cupons-card-discount'>
-                        {cs.coupon.discount_percentage}% desconto
-                      </div>
-                    )}
-                    {hasAffiliate && cs.affiliate!.commission_rate != null && (
-                      <div className='cupons-card-commission-badge'>
-                        {cs.affiliate!.commission_rate}% comissão
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Botões de ação */}
-                  <div className='cupons-card-actions'>
-                    <button
-                      type='button'
-                      className='ui-button ui-button--circle ui-button--info ui-button--sm cupons-card-action-btn'
-                      aria-label={`Editar cupom ${cs.coupon.code}`}
-                      title='Editar cupom'
-                    >
-                      <FontAwesomeIcon icon={faPenToSquare} />
-                    </button>
-                    <button
-                      type='button'
-                      className='ui-button ui-button--circle ui-button--danger ui-button--sm cupons-card-action-btn'
-                      onClick={() => handleDeleteCoupon(cs.coupon)}
-                      disabled={deletingCouponId === cs.coupon.id}
-                      aria-label={`Excluir cupom ${cs.coupon.code}`}
-                      title='Excluir cupom'
-                    >
-                      {deletingCouponId === cs.coupon.id ? (
-                        <span className='cupons-card-delete-spinner' />
-                      ) : (
-                        <FontAwesomeIcon icon={faTrash} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            {visibleCoupons.map((cs) => (
+              <CouponCard
+                key={cs.coupon.id}
+                stats={cs}
+                monthName={`${displayMonthName} ${filterYear}`}
+                deleting={deletingCouponId === cs.coupon.id}
+                onEdit={() => setEditingCoupon(cs.coupon)}
+                onDelete={() => handleDeleteCoupon(cs.coupon)}
+              />
+            ))}
           </div>
+          )
         )}
       </div>
 
       {/* ── Modal de Cadastro ─────────────── */}
       <CouponCreateModal
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
+        isOpen={createModalOpen || !!editingCoupon}
+        couponToEdit={editingCoupon}
+        onClose={() => {
+          setCreateModalOpen(false);
+          setEditingCoupon(null);
+        }}
         onCouponCreated={handleCouponCreated}
       />
     </div>

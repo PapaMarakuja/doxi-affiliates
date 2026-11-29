@@ -169,7 +169,7 @@ export function WithdrawalsQueue() {
       <Card className="p-5">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-[240px] flex-1 [&_.input-field-container]:mb-0">
-            <Input placeholder="Buscar por afiliado..." value={search} onChange={(e) => setSearch(e.target.value)} icon={<FontAwesomeIcon icon={faSearch} />} />
+            <Input label="Afiliado" placeholder="Nome do afiliado" value={search} onChange={(e) => setSearch(e.target.value)} icon={<FontAwesomeIcon icon={faSearch} />} />
           </div>
           <div className="w-full sm:w-[420px] [&_.input-field-container]:mb-0">
             <SegmentedControl<StatusFilter> label="Filtrar" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
