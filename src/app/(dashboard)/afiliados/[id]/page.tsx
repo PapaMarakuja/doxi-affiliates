@@ -136,7 +136,7 @@ export default function AfiliadoEditPage() {
       contact_email: contactEmail.trim() || null,
       contact_phone: contactPhone.trim() || null,
       payout_method: payoutMethod,
-      pix_key: payoutMethod === 'pix' ? (pixKey.trim() || null) : null,
+      pix_key: pixKey.trim() || null, // mantida mesmo preferindo cupom: a forma é escolhida a cada saque
     };
   };
 
@@ -569,7 +569,7 @@ export default function AfiliadoEditPage() {
             </div>
             <div className='form-col-4'>
               <SegmentedControl<PayoutMethod>
-                label="Opção de Retirada (todo dia 10)"
+                label="Forma de saque preferida"
                 options={PAYOUT_OPTIONS}
                 value={payoutMethod}
                 onChange={setPayoutMethod}
@@ -577,19 +577,18 @@ export default function AfiliadoEditPage() {
               />
             </div>
             <div className='form-col-4'>
-              {payoutMethod === 'cupom' ? (
-                <p className="field-note mb-5 min-h-[50px]">
+              <PixKeyInput
+                label="Chave Pix"
+                value={pixKey}
+                onChange={setPixKey}
+                placeholder="CPF, e-mail, telefone..."
+                disabled={loadingAffiliate}
+              />
+              {payoutMethod === 'cupom' && (
+                <p className="field-note">
                   <FontAwesomeIcon icon={faTag} />
-                  <span>Retirada em cupom todo dia 10 (não requer chave Pix).</span>
+                  <span>Prefere cupom (+5% de bônus). A forma é escolhida a cada saque.</span>
                 </p>
-              ) : (
-                <PixKeyInput
-                  label="Chave Pix"
-                  value={pixKey}
-                  onChange={setPixKey}
-                  placeholder="CPF, e-mail, telefone..."
-                  disabled={loadingAffiliate}
-                />
               )}
             </div>
           </div>

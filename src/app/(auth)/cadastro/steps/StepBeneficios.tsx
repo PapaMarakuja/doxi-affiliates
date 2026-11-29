@@ -105,13 +105,13 @@ export function StepBeneficios() {
             </div>
           </div>
 
-          {/* Destaque de Pagamento todo dia 10: PIX ou Cupom */}
+          {/* Destaque de saque: PIX ou Cupom (+5%) */}
           <div className="cad-growth-callout cad-growth-callout--brand">
             <FontAwesomeIcon icon={faCalendarCheck} className="cad-growth-callout-icon" />
             <div>
-              <strong>Pagamentos todo dia 10: PIX ou Cupom!</strong>
+              <strong>Saque quando quiser: PIX ou Cupom com +5%!</strong>
               <p>
-                Todo dia 10 nós realizamos o repasse das comissões acumuladas. Você escolhe sua opção de retirada: transferência direta via <strong>PIX</strong> na sua chave cadastrada ou em <strong>Cupom de Desconto</strong> no valor total para resgatar looks e novidades na loja!
+                Cada comissão fica disponível 7 dias após a compra. Você solicita o saque pelo portal (a partir de R$ 10, uma vez por semana) e recebe em até 2 dias úteis: via <strong>PIX</strong> na sua chave cadastrada ou em <strong>Cupom de Desconto com 5% de bônus</strong> para resgatar looks e novidades na loja!
               </p>
             </div>
           </div>

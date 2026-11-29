@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { getAuthenticatedAffiliate } from "@/src/lib/auth/session";
+import { sendWithdrawalEmails } from "@/src/lib/email";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import type { Payout, PayoutMethod, Withdrawal, WithdrawalOverview } from "@/src/types";
 
@@ -74,7 +76,22 @@ export async function POST(request: Request) {
       // Mensagens de regra de negócio vêm prontas da RPC (raise exception).
       return Response.json({ error: error.message }, { status: 422 });
     }
-    return Response.json({ data: data as Withdrawal }, { status: 201 });
+
+    const withdrawal = data as Withdrawal;
+    const appUrl = new URL(request.url).origin;
+    after(() =>
+      sendWithdrawalEmails("requested", {
+        affiliateName: affiliate.name,
+        affiliateEmail: affiliate.contact_email,
+        method: withdrawal.method,
+        amount: withdrawal.amount,
+        payoutAmount: withdrawal.payout_amount,
+        dueDate: withdrawal.due_date,
+        pixKey: withdrawal.pix_key,
+        appUrl,
+      }).catch((err) => console.error("[withdrawals] e-mail de solicitação falhou:", err))
+    );
+    return Response.json({ data: withdrawal }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erro interno do servidor";
     return Response.json({ error: message }, { status: 500 });

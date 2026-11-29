@@ -1,4 +1,6 @@
+import { after } from "next/server";
 import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
+import { sendWithdrawalEmails } from "@/src/lib/email";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/src/lib/supabase/server";
 import type { Withdrawal } from "@/src/types";
 
@@ -101,7 +103,33 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return Response.json({ error: message }, { status: 422 });
     }
 
-    return Response.json({ data: data as Withdrawal });
+    const resolved = data as Withdrawal;
+    const appUrl = new URL(request.url).origin;
+    after(async () => {
+      try {
+        const { data: affiliate } = await service
+          .from("affiliates")
+          .select("name, contact_email")
+          .eq("id", resolved.affiliate_id)
+          .single<{ name: string; contact_email: string | null }>();
+        if (!affiliate) return;
+        await sendWithdrawalEmails(resolved.status === "rejected" ? "rejected" : "paid", {
+          affiliateName: affiliate.name,
+          affiliateEmail: affiliate.contact_email,
+          method: resolved.method,
+          amount: resolved.amount,
+          payoutAmount: resolved.payout_amount,
+          dueDate: resolved.due_date,
+          pixKey: resolved.pix_key,
+          couponCode: resolved.coupon_code,
+          rejectionReason: resolved.rejection_reason,
+          appUrl,
+        });
+      } catch (err) {
+        console.error("[withdrawals] e-mail de resolução falhou:", err);
+      }
+    });
+    return Response.json({ data: resolved });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erro interno do servidor";
     return Response.json({ error: message }, { status: 500 });

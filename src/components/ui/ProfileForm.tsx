@@ -114,7 +114,7 @@ export function ProfileForm({
 
     const payload = {
       name: values.name.trim() || undefined,
-      pix_key: currentProfile.role === "affiliate" ? (values.payout_method === "pix" ? (values.pix_key.trim() || null) : null) : undefined,
+      pix_key: currentProfile.role === "affiliate" ? (values.pix_key.trim() || null) : undefined, // mantida mesmo preferindo cupom
       payout_method: currentProfile.role === "affiliate" ? values.payout_method : undefined,
       contact_phone: currentProfile.role === "affiliate" ? (values.contact_phone.trim() || null) : undefined,
       contact_email: currentProfile.role === "affiliate" ? (values.contact_email.trim() || null) : undefined,
@@ -210,20 +210,18 @@ export function ProfileForm({
               />
               <ProfileViewRow
                 icon={<FontAwesomeIcon icon={faMoneyBillTransfer} />}
-                label="Opção de Retirada"
+                label="Saque preferido"
                 value={
                   currentAffiliate?.payout_method === "cupom"
-                    ? "Cupom na Loja (todo dia 10)"
-                    : "PIX (todo dia 10)"
+                    ? "Cupom na Loja (+5%)"
+                    : "PIX"
                 }
               />
-              {currentAffiliate?.payout_method !== "cupom" && (
-                <ProfileViewRow
-                  icon={<FontAwesomeIcon icon={faKey} />}
-                  label="Chave Pix"
-                  value={currentAffiliate?.pix_key}
-                />
-              )}
+              <ProfileViewRow
+                icon={<FontAwesomeIcon icon={faKey} />}
+                label="Chave Pix"
+                value={currentAffiliate?.pix_key}
+              />
             </>
           )}
         </div>
@@ -267,20 +265,20 @@ export function ProfileForm({
                 disabled={saving}
               />
               <SegmentedControl<PayoutMethod>
-                label="Opção de Retirada (todo dia 10)"
+                label="Forma de saque preferida"
                 options={PAYOUT_OPTIONS}
                 value={values.payout_method}
                 onChange={(payout_method) => setValues(prev => ({ ...prev, payout_method }))}
                 disabled={saving}
               />
 
-              {values.payout_method === "cupom" ? (
+              {values.payout_method === "cupom" && (
                 <p className="field-note">
                   <FontAwesomeIcon icon={faTag} />
-                  O cupom no valor da sua comissão será enviado todo dia 10.
+                  Saques em cupom ganham 5% de bônus. Você escolhe a forma a cada saque.
                 </p>
-              ) : (
-                <PixKeyInput
+              )}
+              <PixKeyInput
                   id="profile-pix"
                   label="Chave Pix"
                   icon={<FontAwesomeIcon icon={faKey} />}
@@ -293,7 +291,6 @@ export function ProfileForm({
                   error={fieldErrors.pix_key}
                   disabled={saving}
                 />
-              )}
             </>
           )}
         </div>
