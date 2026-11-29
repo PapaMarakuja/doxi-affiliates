@@ -15,24 +15,19 @@ import {
   faMoneyBillWave,
   faClock,
   faCheckCircle,
-  faHandHoldingDollar,
   faSearch,
-  faPlus,
   faUndo,
   faTimesCircle,
   faTrash,
   faDollar,
   faListAlt,
-  faLayerGroup,
   faCopy,
   faTag,
 } from "@fortawesome/free-solid-svg-icons";
 import { formatCurrency, formatDate, copyToClipboard } from "@/src/lib/utils";
 import { Payout, PayoutSummary } from "@/src/types/payout";
-import { PayoutCreateModal } from "./PayoutCreateModal";
 import { useConfirmDialog } from "@/src/contexts/ConfirmDialogContext";
 import { AffiliateOrdersModal } from "@/src/components/ui/AffiliateOrdersModal";
-import { BatchPayoutModal } from "@/src/components/ui/BatchPayoutModal";
 
 type PayoutStatus = NonNullable<Payout["status"]>;
 type PayoutStatusFilter = "" | "pending" | "paid";
@@ -59,7 +54,6 @@ export function PayoutsManagement() {
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PayoutStatusFilter>("");
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [ordersModalAffiliate, setOrdersModalAffiliate] = useState<{
     id: string;
@@ -67,7 +61,6 @@ export function PayoutsManagement() {
     periodStart: string | null;
     periodEnd: string | null;
   } | null>(null);
-  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const { addToast } = useToast();
   const confirm = useConfirmDialog();
 
@@ -362,27 +355,14 @@ export function PayoutsManagement() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="page-title">Gestão de Pagamentos</h2>
-          <p className="page-subtitle">Acompanhe e realize pagamentos para seus afiliados.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setIsBatchModalOpen(true)} className="w-auto px-6" variant="info" outline>
-            <FontAwesomeIcon icon={faLayerGroup} />
-            Gerar Todos
-          </Button>
-          <Button onClick={() => setIsModalOpen(true)} className="w-auto px-6">
-            <FontAwesomeIcon icon={faPlus} />
-            Gerar Pagamento
-          </Button>
-        </div>
+      <div className="callout callout--info">
+        <FontAwesomeIcon icon={faClock} />
+        <p className="m-0 font-medium">Pagamentos do sistema antigo (antes dos saques solicitados). Não é possível gerar novos aqui; resolva os pendentes como pagos ou exclua.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
         <MetricCard icon={faCheckCircle} tone="green" label="Total Pago" loading={loadingSummary} value={formatCurrency(summary?.total_paid || 0)} />
         <MetricCard icon={faClock} tone="amber" label="Pagamentos Pendentes" loading={loadingSummary} value={formatCurrency(summary?.total_pending || 0)} />
-        <MetricCard icon={faHandHoldingDollar} tone="blue" label="Total a Pagar (Geral)" loading={loadingSummary} value={formatCurrency(summary?.pending_commission || 0)} />
         <MetricCard icon={faMoneyBillWave} tone="pink" label="Pagamentos Gerados" loading={loadingSummary} value={payouts.length} />
       </div>
 
@@ -410,15 +390,6 @@ export function PayoutsManagement() {
         <Table data={filteredPayouts} columns={columns} loading={loading} />
       </Card>
 
-      <PayoutCreateModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={() => {
-          fetchPayouts();
-          fetchSummary();
-        }}
-      />
-
       <AffiliateOrdersModal
         isOpen={!!ordersModalAffiliate}
         onClose={() => setOrdersModalAffiliate(null)}
@@ -428,14 +399,6 @@ export function PayoutsManagement() {
         periodEnd={ordersModalAffiliate?.periodEnd}
       />
 
-      <BatchPayoutModal
-        isOpen={isBatchModalOpen}
-        onClose={() => setIsBatchModalOpen(false)}
-        onSuccess={() => {
-          fetchPayouts();
-          fetchSummary();
-        }}
-      />
     </div>
   );
 }

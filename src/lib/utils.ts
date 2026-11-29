@@ -26,13 +26,44 @@ export function formatCurrency(value: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 }
 
+/** Parses a typed BRL amount ("1.234,56", "10,5", "10.50") into a number, or NaN. */
+export function parseCurrencyInput(value: string): number {
+  const clean = value.replace(/[^\d.,]/g, "");
+  const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
+  return normalized ? Number(normalized) : NaN;
+}
+
+/**
+ * Browser-only: shrinks an image to at most `maxSide` px and re-encodes it (WebP, or JPEG where the
+ * browser can't encode WebP) to save Storage space. Non-images (PDF) are returned untouched.
+ */
+export async function compressImage(file: File, maxSide = 1600, quality = 0.8): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+  let blob = await encode("image/webp");
+  if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg"); // Safari antigo não gera WebP
+  if (!blob || blob.size >= file.size) return file;
+
+  const extension = blob.type === "image/webp" ? "webp" : "jpg";
+  return new File([blob], file.name.replace(/\.[^.]+$/, "") + `.${extension}`, { type: blob.type });
+}
+
 export function formatNumber(value: number) {
   return new Intl.NumberFormat('pt-BR').format(value || 0);
 }
 
 export function formatDate(date: string | Date, includeTime: boolean = false) {
   if (!date) return "-";
-  const d = typeof date === "string" ? new Date(date) : date;
+  // Date-only strings (YYYY-MM-DD) parse as UTC midnight and would show the previous day in Brazil.
+  const d = typeof date === "string" ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00` : date) : date;
   if (isNaN(d.getTime())) return "-";
 
   return new Intl.DateTimeFormat('pt-BR', {

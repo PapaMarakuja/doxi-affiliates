@@ -1,12 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { faInbox, faClockRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { PayoutsManagement } from "./PayoutsManagement";
+import { WithdrawalsQueue } from "./WithdrawalsQueue";
+
+type Tab = "requests" | "legacy";
 
 export default function GestaoPagamentosPage() {
+  const [tab, setTab] = useState<Tab>("requests");
+
   return (
     <div className="flex flex-col gap-8">
-      <PayoutsManagement />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="page-title">Gestão de Pagamentos</h2>
+          <p className="page-subtitle">Saques solicitados pelos afiliados. Prazo: 2 dias úteis.</p>
+        </div>
+        <div className="w-full sm:w-[360px]">
+          <SegmentedControl<Tab>
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "requests", label: "Solicitações", icon: faInbox },
+              { value: "legacy", label: "Histórico anterior", icon: faClockRotateLeft },
+            ]}
+          />
+        </div>
+      </div>
+
+      {tab === "requests" ? <WithdrawalsQueue /> : <PayoutsManagement />}
     </div>
   );
 }
