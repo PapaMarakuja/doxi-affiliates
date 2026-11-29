@@ -9,6 +9,7 @@ export interface Affiliate {
   created_at: string;
   profile_id: string | null;
   pix_key: string | null;
+  pix_key_updated_at?: string | null; // set by DB trigger on pix_key change
   payout_method: PayoutMethod | null;
   contact_phone: string | null;
   contact_email: string | null;
