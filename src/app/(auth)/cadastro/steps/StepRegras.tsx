@@ -57,12 +57,12 @@ export function StepRegrasMarca() {
     <div className="cad-rules-section">
       <SubStepHeader
         iconEl={<FontAwesomeIcon icon={faImage} />}
-        title="Uso da Marca DoxiClub"
-        subtitle="Como representar nossa identidade visual com cuidado e padrão"
+        title="Uso da marca Doxi"
+        subtitle="Usar o logo é opcional"
       />
 
       <p className="cad-rules-intro">
-        Ao divulgar a DoxiClub, você também representa nossa marca. Criamos estas diretrizes simples para manter nossa identidade bonita e consistente em qualquer canal:
+        Você não precisa usar o logo da Doxi nas suas publicações. Se quiser usar, é só seguir estas dicas:
       </p>
 
       <div className="cad-rules-dual-grid">
@@ -72,18 +72,9 @@ export function StepRegrasMarca() {
             <FontAwesomeIcon icon={faCircleCheck} /> O que fazer
           </div>
           <ul className="cad-rules-list">
-            <RuleItem
-              allowed
-              text="Utilize apenas os logos oficiais fornecidos pelo nosso time (versão clara, escura ou compacta)."
-            />
-            <RuleItem
-              allowed
-              text="Em posts de feed prefira a versão horizontal. Em stories e Reels, o logo compacto é ideal."
-            />
-            <RuleItem
-              allowed
-              text="Mencione 'DoxiClub' nas legendas para reforçar o reconhecimento e o alcance orgânico."
-            />
+            <RuleItem allowed text="Use os logos oficiais que a gente te enviar." />
+            <RuleItem allowed text="Marque a Doxi! A gente adora repostar, e os posts sem o cupom à mostra são os que dá pra compartilhar." />
+            <RuleItem allowed text="Prefira divulgar com o seu link: ele aplica o cupom sozinho e deixa o post mais limpinho." />
           </ul>
         </div>
 
@@ -93,18 +84,8 @@ export function StepRegrasMarca() {
             <FontAwesomeIcon icon={faCircleXmark} /> O que evitar
           </div>
           <ul className="cad-rules-list">
-            <RuleItem
-              allowed={false}
-              text="Não distorça, recorte, mude cores, aplique filtros ou sobreponha textos sobre o logo."
-            />
-            <RuleItem
-              allowed={false}
-              text="Evite aplicar o logo sobre imagens de baixa qualidade ou com contraste ruim."
-            />
-            <RuleItem
-              allowed={false}
-              text="Não crie materiais promocionais ou campanhas paralelas sem aprovação prévia da equipe."
-            />
+            <RuleItem allowed={false} text="Distorcer o logo, mudar as cores ou escrever por cima dele." />
+            <RuleItem allowed={false} text="Fazer sorteios ou promoções em nome da Doxi sem combinar com a gente antes." />
           </ul>
         </div>
       </div>
@@ -115,16 +96,16 @@ export function StepRegrasMarca() {
 // ─── Sub-step 2: Canais Permitidos ────────────────────────────────────────
 
 const ALLOWED_CHANNELS = [
-  'Instagram (posts, Reels e stories)',
+  'Instagram',
   'TikTok',
-  'YouTube (vídeos e Shorts)',
+  'YouTube',
   'Pinterest',
   'Blog pessoal',
-  'WhatsApp para contatos próximos',
+  'WhatsApp',
+  'Anúncios pagos',
 ];
 
 const FORBIDDEN_CHANNELS = [
-  'Anúncios pagos (Meta Ads, Google Ads)',
   'Spam em grupos ou comentários',
   'Sites de cupons e cashback automáticos',
   'Disparo em massa de mensagens',
@@ -137,11 +118,11 @@ export function StepRegrasCanais() {
       <SubStepHeader
         iconEl={<FontAwesomeIcon icon={faMobileScreen} />}
         title="Canais de Divulgação"
-        subtitle="Onde você pode e onde não é permitido divulgar"
+        subtitle="Onde divulgar a Doxi"
       />
 
       <p className="cad-rules-intro">
-        A divulgação deve sempre acontecer onde você tem presença orgânica e relacionamento genuíno com o público. Sem atalhos e sem spam.
+        Fique à vontade pra divulgar onde você conversa com o seu público, inclusive com anúncios pagos. Só pedimos que não seja de um jeito invasivo:
       </p>
 
       <div className="cad-rules-dual-grid">
@@ -169,7 +150,7 @@ export function StepRegrasCanais() {
       </div>
 
       <div className="cad-rules-note">
-        Dúvidas sobre algum canal específico? Fale com a equipe antes de publicar.
+        Ficou na dúvida sobre algum canal? É só chamar a gente antes de publicar.
       </div>
     </div>
   );
@@ -189,11 +170,11 @@ export function StepRegrasLinguagem({ agreed, onChange, error }: StepRegrasLingu
       <SubStepHeader
         iconEl={<FontAwesomeIcon icon={faCommentDots} />}
         title="Tom de Comunicação"
-        subtitle="Como falar sobre a DoxiClub com verdade e leveza"
+        subtitle="Do seu jeitinho"
       />
 
       <p className="cad-rules-intro">
-        Queremos que você fale da DoxiClub com naturalidade e entusiasmo genuíno. O seu estilo próprio é o que mais conecta:
+        A gente quer que você fale da Doxi com naturalidade, do seu jeito. É isso que aproxima a sua comunidade:
       </p>
 
       <div className="cad-rules-dual-grid">
@@ -203,18 +184,9 @@ export function StepRegrasLinguagem({ agreed, onChange, error }: StepRegrasLingu
             <FontAwesomeIcon icon={faCircleCheck} /> Boas práticas
           </div>
           <ul className="cad-rules-list">
-            <RuleItem
-              allowed
-              text="Compartilhe experiências reais de uso com seus pets. Recomendações verdadeiras convertem muito mais."
-            />
-            <RuleItem
-              allowed
-              text="Mantenha um tom alegre e leve, sem promessas exageradas que fujam da proposta do produto."
-            />
-            <RuleItem
-              allowed
-              text="Se ainda não testou um item, seja transparente com seus seguidores. Credibilidade é seu maior ativo."
-            />
+            <RuleItem allowed text="Mostre o seu salsicha usando as peças no dia a dia." />
+            <RuleItem allowed text="Fale com leveza e alegria, sem exagerar nas promessas." />
+            <RuleItem allowed text="Ainda não experimentou alguma peça? Tudo bem contar isso." />
           </ul>
         </div>
 
@@ -224,25 +196,16 @@ export function StepRegrasLinguagem({ agreed, onChange, error }: StepRegrasLingu
             <FontAwesomeIcon icon={faCircleXmark} /> O que evitar
           </div>
           <ul className="cad-rules-list">
-            <RuleItem
-              allowed={false}
-              text="Não faça comparações depreciativas com concorrentes. Foque nas qualidades da DoxiClub."
-            />
-            <RuleItem
-              allowed={false}
-              text="Evite urgência forçada ('última chance') se não houver uma ação promocional real em andamento."
-            />
-            <RuleItem
-              allowed={false}
-              text="Não publique informações imprecisas sobre valores, características técnicas ou prazos de envio."
-            />
+            <RuleItem allowed={false} text="Falar mal de outras marcas." />
+            <RuleItem allowed={false} text="Criar urgência ('última chance') quando não tiver promoção rolando." />
+            <RuleItem allowed={false} text="Passar preço, tamanho ou prazo diferentes dos que estão na loja." />
           </ul>
         </div>
       </div>
 
       <div className="cad-rules-agreement">
         <Checkbox
-          label="Eu li e concordo com todas as regras do programa de afiliados DoxiClub"
+          label="Li e concordo com as regras do programa de afiliados DoxiClub"
           checked={agreed}
           onChange={onChange}
         />

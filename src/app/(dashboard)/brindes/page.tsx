@@ -411,7 +411,7 @@ export default function BrindesPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title='Parabéns, você conseguiu! 🎉'
+        title='Parabéns, você conseguiu!'
         size='md'
       >
         {selectedReward && (
@@ -445,7 +445,7 @@ export default function BrindesPage() {
             </div>
 
             <Button onClick={() => setIsModalOpen(false)}>
-              Perfeito, muito obrigada!
+              Perfeito, valeu!
             </Button>
           </div>
         )}

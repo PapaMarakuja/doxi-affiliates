@@ -6,6 +6,7 @@ import { Wizard, type WizardStep } from '@/src/components/ui/Wizard';
 import { AuthShell } from '@/src/components/auth/AuthShell';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faCircleXmark,
   faPaw,
   faGift,
   faBook,
@@ -247,15 +248,15 @@ export default function CadastroPage() {
       ) : (
         <>
           <div className="cad-card-heading">
-            <h1 className="cad-card-heading-title">Candidatura de Afiliada</h1>
+            <h1 className="cad-card-heading-title">Candidatura ao DoxiClub</h1>
             <p className="cad-card-heading-sub">
-              Preencha as etapas abaixo para enviar sua candidatura ao programa DoxiClub.
+              Que bom ter você por aqui! Em poucas etapas você se candidata ao programa de afiliados da Doxi.
             </p>
           </div>
 
           {submitError && (
             <div className="wizard-error mb-5" role="alert">
-              <span className="wizard-error-icon">✕</span>
+              <FontAwesomeIcon icon={faCircleXmark} className="wizard-error-icon" />
               <span>{submitError}</span>
             </div>
           )}

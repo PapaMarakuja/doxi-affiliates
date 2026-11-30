@@ -3,6 +3,7 @@
 import React, { useState, useCallback, createContext, useContext, useRef, useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faCircleXmark,
   faCheck,
   faChevronRight,
   faChevronLeft,
@@ -306,7 +307,7 @@ export function Wizard({
         {/* Validation Error */}
         {exitError && (
           <div className="wizard-error" role="alert">
-            <span className="wizard-error-icon">✕</span>
+            <FontAwesomeIcon icon={faCircleXmark} className="wizard-error-icon" />
             <span>{exitError}</span>
           </div>
         )}

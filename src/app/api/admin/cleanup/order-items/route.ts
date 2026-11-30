@@ -10,7 +10,7 @@ import type { Profile } from "@/src/types";
  * Para cada (order_id, produto, variante, quantity, unit_price), mantém apenas
  * o registro com o menor id (o mais antigo) e deleta os demais.
  *
- * ⚠️ Apenas admin pode executar.
+ * Atenção: apenas admin pode executar.
  */
 export async function POST() {
   const { data: user, error: authError } = await getAuthenticatedUser();

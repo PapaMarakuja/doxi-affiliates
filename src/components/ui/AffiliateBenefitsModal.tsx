@@ -78,7 +78,7 @@ export function AffiliateBenefitsModal({ isOpen, onClose }: AffiliateBenefitsMod
             <FontAwesomeIcon icon={faHeart} />
           </div>
           <div className="benefits-welcome-info">
-            <h4 className='benefits-welcome-title'>Obrigada por fazer parte do Doxi Club!</h4>
+            <h4 className='benefits-welcome-title'>Que bom ter você no Doxi Club!</h4>
             <p className='benefits-welcome-text'>
               Juntos deixamos nossos salsichas ainda mais felizes e estilosos.
             </p>

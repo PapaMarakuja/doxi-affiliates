@@ -130,7 +130,7 @@
 /* ── Shared step utilities ── */
 
 .cad-section-intro {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-muted);
   line-height: 1.65;
   margin-bottom: 20px;
@@ -173,7 +173,7 @@
 }
 
 .cad-welcome-subtitle {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-muted);
   line-height: 1.65;
   max-width: 480px;
@@ -198,16 +198,16 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px;
+  padding: 14px 16px;
   background: var(--hover);
   border: 1px solid var(--border);
-  border-radius: var(--border-radius);
+  border-radius: 20px;
 }
 
 .cad-info-item-icon {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: linear-gradient(135deg, rgba(245, 184, 191, 0.18), rgba(241, 164, 172, 0.3));
   display: flex;
   align-items: center;
@@ -219,15 +219,15 @@
 
 .cad-info-item-title {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-main);
   margin-bottom: 3px;
 }
 
 .cad-info-item-text {
-  font-size: 12.5px;
-  color: var(--text-muted);
+  font-size: 14px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.5;
   margin: 0;
 }
@@ -247,10 +247,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 20px;
+  padding: 14px 16px;
   background: linear-gradient(135deg, rgba(245, 184, 191, 0.22) 0%, rgba(249, 228, 224, 0.35) 100%);
   border: 1.5px solid rgba(241, 164, 172, 0.45);
-  border-radius: var(--border-radius);
+  border-radius: 20px;
 }
 
 .dark .cad-benefits-hero-banner {
@@ -267,7 +267,7 @@
 .cad-benefits-hero-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: linear-gradient(135deg, var(--pink-light), var(--pink-dark));
   color: var(--navy);
   display: flex;
@@ -280,7 +280,7 @@
 
 .cad-benefits-hero-title {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.01em;
@@ -288,8 +288,8 @@
 
 .cad-benefits-hero-desc {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.55;
 }
 
@@ -298,16 +298,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 14px 16px;
   background: var(--hover);
   border: 1px solid var(--border);
-  border-radius: var(--border-radius);
-  transition: border-color 0.2s ease;
+  border-radius: 20px;
 }
 
-.cad-benefit-block:hover {
-  border-color: var(--pink-light);
-}
 
 .cad-benefit-block-header {
   display: flex;
@@ -318,7 +314,7 @@
 .cad-benefit-block-icon {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: linear-gradient(135deg, rgba(245, 184, 191, 0.25), rgba(241, 164, 172, 0.42));
   display: flex;
   align-items: center;
@@ -330,14 +326,14 @@
 
 .cad-benefit-block-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.25;
 }
 
 .cad-benefit-block-sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -349,8 +345,8 @@
 
 .cad-benefit-text {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.6;
 }
 
@@ -376,14 +372,13 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: 0;
+  background: transparent;
+  border: none;
 }
 
 .cad-tool-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -394,8 +389,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 6px;
   border: 1.5px dashed var(--pink-dark);
   background: rgba(245, 184, 191, 0.08);
   width: fit-content;
@@ -408,7 +403,7 @@
 
 .cad-coupon-code {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: 0.5px;
@@ -417,9 +412,9 @@
 .cad-badge-discount {
   background: linear-gradient(135deg, var(--pink-light), var(--pink-dark));
   color: #fff;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 10px;
+  padding: 3px 7px;
+  border-radius: 2px;
+  font-size: 11px;
   font-weight: 800;
 }
 
@@ -429,7 +424,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--hover);
   border: 1px solid var(--border);
 }
@@ -442,7 +437,7 @@
 
 .cad-link-url {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--info);
   word-break: break-all;
   flex: 1;
@@ -456,7 +451,7 @@
   padding: 11px 14px;
   background: rgba(34, 197, 94, 0.08);
   border: 1px solid rgba(34, 197, 94, 0.25);
-  border-radius: 10px;
+  border-radius: 6px;
   margin-top: 2px;
 }
 
@@ -482,17 +477,17 @@
   color: var(--pink-dark);
 }
 
-.cad-growth-callout strong {
+.cad-growth-callout > div > strong {
   display: block;
-  font-size: 13px;
+  font-size: 14.5px;
   color: var(--success);
   margin-bottom: 2px;
 }
 
 .cad-growth-callout p {
   margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 14px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.5;
 }
 
@@ -501,15 +496,14 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 14px 16px;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
   margin-top: 6px;
 }
 
 .cad-calc-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -529,19 +523,19 @@
   padding: 6px 10px;
   background: var(--hover);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   min-width: 90px;
 }
 
 .cad-calc-step-label {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
   font-weight: 600;
 }
 
 .cad-calc-step-val {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -584,7 +578,7 @@
   padding: 10px 14px;
   background: var(--hover);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   flex-wrap: wrap;
 }
 
@@ -592,7 +586,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-main);
 }
@@ -604,14 +598,14 @@
 
 .cad-calc-result-amount {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 800;
   color: var(--success);
 }
 
 .cad-calc-result-amount span {
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   margin-left: 2px;
@@ -647,21 +641,21 @@
 }
 
 .cad-rules-header-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.3;
 }
 
 .cad-rules-header-subtitle {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
   margin-top: 1px;
 }
 
 .cad-rules-intro {
-  font-size: 13px;
-  color: var(--text-muted);
+  font-size: 14.5px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.55;
   margin: 0;
 }
@@ -689,7 +683,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -717,7 +711,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--text-main);
   line-height: 1.5;
   padding: 8px 10px;
@@ -744,9 +738,9 @@
 .cad-channel-tag {
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
+  padding: 7px 14px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1;
 }
@@ -770,11 +764,11 @@
 }
 
 .cad-rules-note {
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 14px;
+  color: var(--text-main);
   line-height: 1.55;
-  padding: 9px 12px;
-  background: rgba(245, 184, 191, 0.08);
+  padding: 11px 14px;
+  background: rgba(245, 184, 191, 0.14);
   border-left: 3px solid var(--pink-light);
   border-radius: 0 var(--border-radius) var(--border-radius) 0;
 }
@@ -805,10 +799,10 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
+  padding: 14px 16px;
   background: var(--hover);
   border: 1px solid var(--border);
-  border-radius: var(--border-radius);
+  border-radius: 20px;
 }
 
 .cad-obligation-item--warning {
@@ -819,7 +813,7 @@
 .cad-obligation-item-icon {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: linear-gradient(135deg, rgba(245, 184, 191, 0.2), rgba(241, 164, 172, 0.35));
   display: flex;
   align-items: center;
@@ -840,15 +834,15 @@
 
 .cad-obligation-item-title {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text-main);
   line-height: 1.3;
 }
 
 .cad-obligation-item-text {
-  font-size: 12.5px;
-  color: var(--text-muted);
+  font-size: 14px;
+  color: color-mix(in srgb, var(--text-main) 78%, transparent);
   line-height: 1.55;
   margin: 0;
 }

@@ -9,7 +9,7 @@ import type { Profile } from "@/src/types";
  * Sync completo — busca TODAS as orders da Shopify desde o início,
  * ignorando o sinceDate do sync_state.
  *
- * ⚠️ Apenas admin pode executar. Use uma vez para popular o banco.
+ * Atenção: apenas admin pode executar. Use uma vez para popular o banco.
  */
 export async function POST() {
   const { data: user, error: authError } = await getAuthenticatedUser();

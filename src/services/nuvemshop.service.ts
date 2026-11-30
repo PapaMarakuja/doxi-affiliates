@@ -157,7 +157,6 @@ export class NuvemshopService implements IStoreService {
    * @param sinceDate - ISO 8601. Filtra por `updated_at_min` se informado.
    */
   async getAllOrders(sinceDate?: string): Promise<NormalizedOrder[]> {
-    console.log("🚀 ~ NuvemshopService.getAllOrders ~ sinceDate:", sinceDate);
 
     const allOrders: NuvemshopOrder[] = [];
     let nextUrl: string | undefined;

@@ -218,47 +218,10 @@
   }
 }
 
-/* Step Circle & Substep Micro-animations */
-.wizard-step-item--active .wizard-step-circle {
-  animation: wizardCircleActivePop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes wizardCircleActivePop {
-  0% {
-    transform: scale(0.9);
-  }
-  50% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.wizard-substep-item--active .wizard-substep-dot {
-  animation: wizardSubstepActivePop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes wizardSubstepActivePop {
-  0% {
-    transform: scale(0.8);
-  }
-  50% {
-    transform: scale(1.2);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .wizard-content-animated {
     animation: none !important;
     transform: none !important;
-  }
-  .wizard-step-item--active .wizard-step-circle,
-  .wizard-substep-item--active .wizard-substep-dot {
-    animation: none !important;
   }
 }
 

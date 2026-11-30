@@ -171,7 +171,7 @@ export function AdminOverview() {
               ))}
             </ul>
           ) : (
-            <p className='section-desc'>Todos os afiliados venderam nos últimos 30 dias. 🎉</p>
+            <p className='section-desc'>Todos os afiliados venderam nos últimos 30 dias.</p>
           )}
         </section>
       </div>

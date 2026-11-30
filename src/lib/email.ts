@@ -87,8 +87,8 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
     <body>
       <div class="card">
         <div class="header">
-          <h1>🐾 Nova Candidatura DoxiClub</h1>
-          <p>Uma nova criadora de conteúdo deseja ser afiliada oficial!</p>
+          <h1>Nova candidatura DoxiClub</h1>
+          <p>Chegou uma nova candidatura para o programa de afiliados!</p>
         </div>
 
         <div class="content">
@@ -141,7 +141,7 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
         </div>
 
         <div class="footer">
-          Enviado automaticamente pelo portal Doxi Afiliadas em ${dataEnvio}.
+          Enviado automaticamente pelo portal DoxiClub em ${dataEnvio}.
         </div>
       </div>
     </body>
@@ -152,7 +152,7 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
     from: `"DoxiClub Portal" <${process.env.SMTP_USER}>`,
     to: notifyEmail,
     replyTo: data.email,
-    subject: `🐾 Nova Candidatura DoxiClub: ${data.nome} (@${cleanInstagram})`,
+    subject: `Nova candidatura DoxiClub: ${data.nome} (@${cleanInstagram})`,
     html,
   });
 }
@@ -182,7 +182,7 @@ function withdrawalLayout(title: string, rows: [string, string][], body: string,
         <table style="width:100%;border-collapse:collapse;margin:16px 0">${rowsHtml}</table>
         <a href="${ctaUrl}" style="display:block;text-align:center;background:#e27d8d;color:#fff;padding:12px 20px;border-radius:8px;font-weight:700;text-decoration:none">${ctaLabel}</a>
       </div>
-      <div style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8;border-top:1px solid #e2e8f0">DoxiClub · Portal de Afiliadas</div>
+      <div style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8;border-top:1px solid #e2e8f0">DoxiClub · Programa de afiliados da Doxi</div>
     </div>
   </body></html>`;
 }
@@ -217,10 +217,10 @@ export async function sendWithdrawalEmails(event: WithdrawalEmailEvent, data: Wi
     if (adminTo) {
       mails.push({
         to: adminTo,
-        subject: `💸 Novo saque: ${data.affiliateName} · ${brl(data.payoutAmount)} (${methodLabel})`,
+        subject: `Novo saque: ${data.affiliateName} · ${brl(data.payoutAmount)} (${methodLabel})`,
         html: withdrawalLayout(
           'Novo pedido de saque',
-          [['Afiliada', name], ['Forma', methodLabel], valueRow, ...(data.pixKey ? [['Chave PIX', escapeHtml(data.pixKey)] as [string, string]] : []), ['Prazo', dateBR(data.dueDate)]],
+          [['Afiliado', name], ['Forma', methodLabel], valueRow, ...(data.pixKey ? [['Chave PIX', escapeHtml(data.pixKey)] as [string, string]] : []), ['Prazo', dateBR(data.dueDate)]],
           `<p style="margin:0;font-size:14px">${name} solicitou um saque. Resolva até <strong>${dateBR(data.dueDate)}</strong>.</p>`,
           `${data.appUrl}/gestao-pagamentos`,
           'Abrir fila de saques',
@@ -230,7 +230,7 @@ export async function sendWithdrawalEmails(event: WithdrawalEmailEvent, data: Wi
     if (data.affiliateEmail) {
       mails.push({
         to: data.affiliateEmail,
-        subject: 'Recebemos seu pedido de saque 💸',
+        subject: 'Recebemos seu pedido de saque',
         html: withdrawalLayout(
           'Pedido de saque recebido',
           [['Forma', methodLabel], valueRow, ['Prazo', `até ${dateBR(data.dueDate)}`]],
@@ -246,7 +246,7 @@ export async function sendWithdrawalEmails(event: WithdrawalEmailEvent, data: Wi
     const isCoupon = data.method === 'cupom';
     mails.push({
       to: data.affiliateEmail,
-      subject: isCoupon ? 'Seu cupom chegou! 🎁' : 'Seu PIX foi enviado! ✅',
+      subject: isCoupon ? 'Seu cupom chegou!' : 'Seu PIX foi enviado!',
       html: withdrawalLayout(
         isCoupon ? 'Cupom entregue' : 'Saque pago',
         isCoupon ? [valueRow, ['Código', `<span style="font-family:monospace;font-size:16px;color:#e27d8d">${escapeHtml(data.couponCode ?? '')}</span>`]] : [valueRow, ['Chave PIX', escapeHtml(data.pixKey ?? '')]],
@@ -283,7 +283,7 @@ export async function sendPixKeyChangedEmail(to: string, affiliateName: string, 
   await transporter.sendMail({
     from: `"DoxiClub Portal" <${process.env.SMTP_USER}>`,
     to,
-    subject: '🔒 Sua chave PIX foi alterada',
+    subject: 'Sua chave PIX foi alterada',
     html: withdrawalLayout(
       'Chave PIX alterada',
       [],

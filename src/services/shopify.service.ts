@@ -135,7 +135,6 @@ export class ShopifyService implements IStoreService {
    * Suporta paginação automática.
    */
   async getAllOrders(sinceDate?: string): Promise<NormalizedOrder[]> {
-    console.log("🚀 ~ ShopifyService.getAllOrders ~ sinceDate:", sinceDate);
     const allOrders: ShopifyOrder[] = [];
     let hasMore = true;
     let pageInfo: string | undefined;

@@ -19,7 +19,7 @@ export function StepObrigacoes({ agreed, onChange, error }: StepObrigacoesProps)
   return (
     <div className="cad-obligations">
       <p className="cad-section-intro">
-        Não trabalhamos com metas forçadas nem cobranças que atrapalhem sua criatividade. Valorizamos parcerias leves, transparentes e presentes:
+        Aqui não tem meta nem cobrança. A gente acredita em parcerias leves, com conversa aberta e carinho dos dois lados:
       </p>
 
       <div className="cad-obligation-items">
@@ -31,7 +31,7 @@ export function StepObrigacoes({ agreed, onChange, error }: StepObrigacoesProps)
             Sem frequência obrigatória
           </strong>
           <p className="cad-obligation-item-text">
-            Não exigimos mínimo de posts ou stories mensais. Você cria no seu próprio ritmo e de acordo com a sua rotina.
+            Você publica no seu ritmo, quando fizer sentido pra você.
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export function StepObrigacoes({ agreed, onChange, error }: StepObrigacoesProps)
             Mão dupla e boa fé
           </strong>
           <p className="cad-obligation-item-text">
-            Oferecemos suporte, vales e comissões. Em troca, esperamos comunicação sincera e carinho com a nossa marca.
+            A gente te apoia com suporte, vales e comissão. Em troca, só pedimos conversa sincera e carinho com a Doxi.
           </p>
         </div>
 
@@ -55,14 +55,14 @@ export function StepObrigacoes({ agreed, onChange, error }: StepObrigacoesProps)
             A gente sente sua falta!
           </strong>
           <p className="cad-obligation-item-text">
-            Inatividade longa sem aviso pode levar à suspensão de vales ou do cadastro. Se precisar de uma pausa, avise a gente com um &quot;oi&quot;!
+            A vida acontece, e tudo bem precisar de uma pausa. Só pedimos que você avise a gente, porque é a conversa que mantém a nossa parceria de pé.
           </p>
         </div>
       </div>
 
       <div className="cad-rules-agreement">
         <Checkbox
-          label="Eu li e concordo com as diretrizes de parceria do programa DoxiClub"
+          label="Li e concordo com as diretrizes de parceria do DoxiClub"
           checked={agreed}
           onChange={onChange}
         />
