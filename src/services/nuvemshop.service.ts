@@ -4,7 +4,7 @@ import type {
   NormalizedOrder,
   NormalizedCustomer,
 } from "./storeService.interface";
-import type { NuvemshopOrder, NuvemshopProductUrl } from "@/src/types";
+import type { NuvemshopOrder, NuvemshopProductInfo, NuvemshopProductUrl } from "@/src/types";
 
 // ── Variáveis de ambiente ──────────────────────────────────────────────────
 const NUVEMSHOP_USER_ID = process.env.NUVEMSHOP_USER_ID!;
@@ -213,6 +213,24 @@ export class NuvemshopService implements IStoreService {
         `/orders/${externalOrderId}`
       );
       return this.normalize(data);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Name, link and first image of one product; null when it does not exist (deleted) or the API fails. */
+  async getProductInfo(
+    externalProductId: string
+  ): Promise<{ name: string | null; url: string | null; image_url: string | null } | null> {
+    try {
+      const { data } = await this.fetchFromNuvemshop<NuvemshopProductInfo>(
+        `/products/${externalProductId}?fields=id,name,canonical_url,images`
+      );
+      return {
+        name: data.name?.pt ?? Object.values(data.name ?? {})[0] ?? null,
+        url: data.canonical_url,
+        image_url: data.images?.[0]?.src ?? null,
+      };
     } catch {
       return null;
     }

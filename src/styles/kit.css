@@ -313,39 +313,6 @@
   margin: 24px 0;
 }
 
-/* ── WhatsApp card (support) ── */
-.ui-card.whatsapp-card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 40px 32px;
-  color: #fff;
-  background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
-}
-
-.whatsapp-card-icon {
-  width: 56px;
-  height: 56px;
-  margin-bottom: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.ui-button.whatsapp-card-btn {
-  background: #fff;
-  color: #128C7E;
-  font-weight: 700;
-}
-
-.ui-button.whatsapp-card-btn:hover {
-  background: rgba(255, 255, 255, 0.9);
-}
-
 /* ── Coupon chip (copyable code) ── */
 .coupon-chip {
   display: inline-flex;
@@ -384,7 +351,7 @@
   font-weight: 800;
   color: #fff;
   background: var(--pink-dark);
-  border-radius: 6px;
+  border-radius: 3px; /* chip 8px − padding 5px */
 }
 
 /* ── Segmented control ── */

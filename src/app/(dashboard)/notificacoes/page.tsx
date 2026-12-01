@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBell,
@@ -16,13 +17,20 @@ import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Badge } from "@/src/components/ui/Badge";
 import { Skeleton } from "@/src/components/ui/Skeleton";
+import { RestockSizeChart } from "@/src/components/dashboard/RestockSizeChart";
 import { MetricCard } from "@/src/components/ui/MetricCard";
 import {
   SegmentedControl,
   SegmentedOption,
 } from "@/src/components/ui/SegmentedControl";
 import { useToast } from "@/src/contexts/ToastContext";
-import { formatDate, formatNumber, getErrorMessage } from "@/src/lib/utils";
+import {
+  RESTOCK_NOTIFIED_RETENTION_DAYS,
+  addDays,
+  formatDate,
+  formatNumber,
+  getErrorMessage,
+} from "@/src/lib/utils";
 import type {
   RestockProductSummary,
   RestockSubscriptionsOverview,
@@ -104,7 +112,8 @@ export default function NotificacoesPage() {
         <h2 className="page-title">Notificações de Estoque</h2>
         <p className="page-subtitle">
           Clientes que pediram “Avise-me quando chegar”, agrupados por produto e
-          tamanho.
+          tamanho. Quem ainda aguarda fica na lista até o produto voltar; quem já
+          foi avisado some {RESTOCK_NOTIFIED_RETENTION_DAYS} dias depois do aviso.
         </p>
       </div>
 
@@ -194,9 +203,20 @@ export default function NotificacoesPage() {
                       icon={faChevronRight}
                       className="expand-row-chevron w-3 shrink-0 text-xs text-muted"
                     />
-                    <div className="icon-tile icon-tile--sm">
-                      <FontAwesomeIcon icon={faShirt} />
-                    </div>
+                    {product.image_url ? (
+                      <Image
+                        src={product.image_url}
+                        alt=""
+                        width={64}
+                        height={64}
+                        unoptimized
+                        className="size-16 shrink-0 rounded-lg border border-line object-cover"
+                      />
+                    ) : (
+                      <div className="icon-tile size-16 shrink-0 rounded-lg">
+                        <FontAwesomeIcon icon={faShirt} />
+                      </div>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-main">
                         {product.name ?? `Produto #${product.product_id}`}
@@ -233,7 +253,8 @@ export default function NotificacoesPage() {
                   >
                     <div>
                       <div className="expand-row-body pt-3">
-                        <div className="mini-table-wrap">
+                        <RestockSizeChart variants={product.variants} />
+                        <div className="mini-table-wrap mt-3">
                           <table className="mini-table">
                             <thead>
                               <tr>
@@ -242,6 +263,7 @@ export default function NotificacoesPage() {
                                 <th className="num">Aguardando</th>
                                 <th className="num">Notificados</th>
                                 <th className="num">Total</th>
+                                <th>Último aviso</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -260,6 +282,23 @@ export default function NotificacoesPage() {
                                     {v.notified}
                                   </td>
                                   <td className="num font-bold">{v.total}</td>
+                                  <td className="whitespace-nowrap text-xs">
+                                    {v.last_notified_at && v.first_notified_at ? (
+                                      <>
+                                        <span className="font-semibold text-main">
+                                          {formatDate(v.last_notified_at)}
+                                        </span>
+                                        <span className="block text-muted">
+                                          sai em{" "}
+                                          {formatDate(
+                                            addDays(v.first_notified_at, RESTOCK_NOTIFIED_RETENTION_DAYS),
+                                          )}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <span className="text-muted">Aguardando</span>
+                                    )}
+                                  </td>
                                 </tr>
                               ))}
                             </tbody>

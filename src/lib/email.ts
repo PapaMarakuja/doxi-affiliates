@@ -294,3 +294,39 @@ export async function sendPixKeyChangedEmail(to: string, affiliateName: string, 
     ),
   });
 }
+
+// ─────────────────────────────────────────────────────────────
+// Suporte
+// ─────────────────────────────────────────────────────────────
+
+export interface SupportEmailData {
+  name: string;
+  role: 'admin' | 'affiliate';
+  replyTo: string;
+  topic: string;
+  message: string;
+}
+
+/** Mensagem do formulário de suporte para a equipe; responder o e-mail cai direto no remetente. */
+export async function sendSupportEmail(data: SupportEmailData): Promise<void> {
+  const transporter = getTransporter();
+  const to = process.env.NOTIFY_EMAIL || process.env.SMTP_USER;
+  await transporter.sendMail({
+    from: `"DoxiClub Portal" <${process.env.SMTP_USER}>`,
+    to,
+    replyTo: data.replyTo,
+    subject: `Suporte: ${data.topic} (${data.name})`,
+    html: withdrawalLayout(
+      'Nova mensagem de suporte',
+      [
+        ['Nome', escapeHtml(data.name)],
+        ['Perfil', data.role === 'admin' ? 'Admin' : 'Afiliado'],
+        ['E-mail', escapeHtml(data.replyTo)],
+        ['Assunto', escapeHtml(data.topic)],
+      ],
+      `<p style="margin:0;font-size:14px;white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px">${escapeHtml(data.message)}</p>`,
+      `mailto:${encodeURIComponent(data.replyTo)}`,
+      'Responder',
+    ),
+  });
+}

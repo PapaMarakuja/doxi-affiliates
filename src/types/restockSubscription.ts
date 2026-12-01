@@ -18,6 +18,9 @@ export interface RestockVariantSummary {
   total: number;
   pending: number;
   notified: number;
+  /** Most recent / oldest notified_at among this size; null while nobody was notified. */
+  last_notified_at: string | null;
+  first_notified_at: string | null;
 }
 
 export interface RestockProductSummary {
@@ -25,6 +28,7 @@ export interface RestockProductSummary {
   /** From `products` (filled by the order sync); null when the product was never sold yet. */
   name: string | null;
   url: string | null;
+  image_url: string | null;
   total: number;
   pending: number;
   notified: number;

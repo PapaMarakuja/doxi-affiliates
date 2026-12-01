@@ -33,6 +33,14 @@ export interface NuvemshopProductUrl {
   canonical_url: string | null;
 }
 
+/** Campos de produto usados para nome, link e thumb (GET /products/{id}). */
+export interface NuvemshopProductInfo {
+  id: number;
+  name: Record<string, string>; // por idioma, ex.: { pt: "Camisa" }
+  canonical_url: string | null;
+  images: { src: string }[];
+}
+
 /** Shape esperado da entidade "Order" na API da Nuvemshop. */
 export interface NuvemshopOrder {
   id: number;

@@ -18,7 +18,7 @@ function compareSizes(a: string, b: string): number {
   return a.localeCompare(b, "pt-BR", { numeric: true });
 }
 
-type CatalogProduct = Pick<Product, "external_product_id" | "name" | "url">;
+export type CatalogProduct = Pick<Product, "external_product_id" | "url" | "image_url"> & { name: string | null };
 
 /** Groups subscriptions by product and then by variant (size). Pure function. */
 export function groupRestockSubscriptions(
@@ -35,6 +35,7 @@ export function groupRestockSubscriptions(
       product_id: row.product_id,
       name: info?.name ?? null,
       url: info?.url ?? null,
+      image_url: info?.image_url ?? null,
       total: 0,
       pending: 0,
       notified: 0,
@@ -49,12 +50,25 @@ export function groupRestockSubscriptions(
 
     let variant = product.variants.find((v) => v.variant_id === row.variant_id);
     if (!variant) {
-      variant = { variant_id: row.variant_id, variant_label: row.variant_label, total: 0, pending: 0, notified: 0 };
+      variant = {
+        variant_id: row.variant_id,
+        variant_label: row.variant_label,
+        total: 0,
+        pending: 0,
+        notified: 0,
+        last_notified_at: null,
+        first_notified_at: null,
+      };
       product.variants.push(variant);
     }
     variant.total += 1;
-    if (isNotified) variant.notified += 1;
-    else variant.pending += 1;
+    if (row.notified_at !== null) {
+      variant.notified += 1;
+      if (!variant.last_notified_at || row.notified_at > variant.last_notified_at) variant.last_notified_at = row.notified_at;
+      if (!variant.first_notified_at || row.notified_at < variant.first_notified_at) variant.first_notified_at = row.notified_at;
+    } else {
+      variant.pending += 1;
+    }
 
     products.set(row.product_id, product);
   }
@@ -90,7 +104,7 @@ export class RestockSubscriptionRepository {
     const supabase = await createSupabaseServiceClient();
     const { data, error } = await supabase
       .from("products")
-      .select("external_product_id, name, url")
+      .select("external_product_id, name, url, image_url")
       .eq("source", "nuvemshop")
       .in("external_product_id", [...new Set(productIds)].map(String));
 

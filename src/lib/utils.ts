@@ -86,6 +86,16 @@ export interface OrderForCommission {
 /** Prazo de garantia: comissão de venda paga só fica garantida após 7 dias (mesma regra da RPC de saque). */
 export const COMMISSION_HOLD_DAYS = 7;
 
+/** Assuntos do formulário de suporte (validados na API). */
+export const SUPPORT_TOPICS: string[] = ["Comissão e vendas", "Saques", "Cupom e link", "Conta e cadastro", "Outro assunto"];
+
+/** Dias que uma inscrição já avisada fica guardada (LGPD). Precisa bater com purgeNotified(90) do doxi-notifyme. */
+export const RESTOCK_NOTIFIED_RETENTION_DAYS = 90;
+
+export function addDays(date: string | Date, days: number): Date {
+  return new Date(new Date(date).getTime() + days * 86_400_000);
+}
+
 export function isCommissionReleased(createdAt: string, now: Date = new Date()): boolean {
   return now.getTime() - new Date(createdAt).getTime() >= COMMISSION_HOLD_DAYS * 86_400_000;
 }
