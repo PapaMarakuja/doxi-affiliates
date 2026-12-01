@@ -44,9 +44,10 @@ export function groupRestockSubscriptions(
       variants: [],
     };
 
-    product.total += 1;
-    if (isNotified) product.notified += 1;
-    else product.pending += 1;
+    // Produto e tamanho somam peças; os totais gerais (overview) contam inscrições.
+    product.total += row.quantity;
+    if (isNotified) product.notified += row.quantity;
+    else product.pending += row.quantity;
     if (row.created_at > product.last_subscribed_at) product.last_subscribed_at = row.created_at;
 
     let variant = product.variants.find((v) => v.variant_id === row.variant_id);
@@ -62,13 +63,13 @@ export function groupRestockSubscriptions(
       };
       product.variants.push(variant);
     }
-    variant.total += 1;
+    variant.total += row.quantity;
     if (row.notified_at !== null) {
-      variant.notified += 1;
+      variant.notified += row.quantity;
       if (!variant.last_notified_at || row.notified_at > variant.last_notified_at) variant.last_notified_at = row.notified_at;
       if (!variant.first_notified_at || row.notified_at < variant.first_notified_at) variant.first_notified_at = row.notified_at;
     } else {
-      variant.pending += 1;
+      variant.pending += row.quantity;
     }
 
     products.set(row.product_id, product);
@@ -92,7 +93,7 @@ export class RestockSubscriptionRepository {
     const supabase = await createSupabaseServiceClient();
     const { data, error } = await supabase
       .from("restock_subscriptions")
-      .select("id, product_id, variant_id, variant_label, email, consent_at, created_at, notified_at")
+      .select("id, product_id, variant_id, variant_label, quantity, email, consent_at, created_at, notified_at")
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);

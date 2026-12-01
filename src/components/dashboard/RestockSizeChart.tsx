@@ -6,7 +6,7 @@ import type { RestockVariantSummary } from "@/src/types/restockSubscription";
 
 const SERIES: SizeChartSeries[] = [
   { key: "pending", label: "Aguardando", color: "var(--warning)" },
-  { key: "notified", label: "Notificados", color: "var(--success)" },
+  { key: "notified", label: "Avisadas", color: "var(--success)" },
 ];
 
 /** Inscrições por tamanho de um produto, empilhando aguardando e notificados. */

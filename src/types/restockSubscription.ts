@@ -4,6 +4,8 @@ export interface RestockSubscription {
   product_id: number; // int8
   variant_id: number; // int8
   variant_label: string;
+  /** Peças que a pessoa quer nesse tamanho (1 a 20). */
+  quantity: number; // smallint
   email: string;
   consent_at: string; // timestamptz
   created_at: string; // timestamptz

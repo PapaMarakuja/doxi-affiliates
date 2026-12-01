@@ -93,9 +93,6 @@ export default function NotificacoesPage() {
 
   const waitingProducts =
     data?.products.filter((p) => p.pending > 0).length ?? 0;
-  const statusLabel = STATUS_OPTIONS.find(
-    (o) => o.value === statusFilter,
-  )?.label;
 
   const toggleExpand = (productId: number) => {
     setExpandedIds((prev) => {
@@ -239,7 +236,7 @@ export default function NotificacoesPage() {
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-[11px] text-muted">{statusLabel}</p>
+                      <p className="text-[11px] text-muted">Peças</p>
                       <p className="text-xl font-extrabold text-brand">
                         {countFor(product, statusFilter)}
                       </p>
@@ -261,8 +258,8 @@ export default function NotificacoesPage() {
                                 <th>Tamanho</th>
                                 <th>ID da variante</th>
                                 <th className="num">Aguardando</th>
-                                <th className="num">Notificados</th>
-                                <th className="num">Total</th>
+                                <th className="num">Avisadas</th>
+                                <th className="num">Peças</th>
                                 <th>Último aviso</th>
                               </tr>
                             </thead>
