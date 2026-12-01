@@ -158,7 +158,7 @@ export default function NotificacoesPage() {
               placeholder="Ex.: 123456"
               inputMode="numeric"
               value={searchId}
-              onChange={(e) => setSearchId(e.target.value.replace(/D/g, ""))}
+              onChange={(e) => setSearchId(e.target.value.replace(/\D/g, ""))}
               icon={<FontAwesomeIcon icon={faHashtag} />}
             />
           </div>
@@ -210,10 +210,10 @@ export default function NotificacoesPage() {
                         width={64}
                         height={64}
                         unoptimized
-                        className="size-16 shrink-0 rounded-lg border border-line object-cover"
+                        className="size-12 shrink-0 rounded-lg border border-line object-cover sm:size-16"
                       />
                     ) : (
-                      <div className="icon-tile size-16 shrink-0 rounded-lg">
+                      <div className="icon-tile size-12 shrink-0 rounded-lg sm:size-16">
                         <FontAwesomeIcon icon={faShirt} />
                       </div>
                     )}
@@ -253,7 +253,7 @@ export default function NotificacoesPage() {
                   >
                     <div>
                       <div className="expand-row-body pt-3">
-                        <RestockSizeChart variants={product.variants} />
+                        {expanded && <RestockSizeChart variants={product.variants} grade={product.grade} />}
                         <div className="mini-table-wrap mt-3">
                           <table className="mini-table">
                             <thead>

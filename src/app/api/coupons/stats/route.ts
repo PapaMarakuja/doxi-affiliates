@@ -2,6 +2,7 @@ import { getAuthenticatedUser } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { calculateOrderCommission, isCommissionReleased } from "@/src/lib/utils";
 import type { Coupon, Orders, Affiliate } from "@/src/types";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export interface CouponStats {
   coupon: Coupon;
@@ -89,13 +90,17 @@ export async function GET(req: Request) {
     }
 
     // Busca todas as orders pagas da nossa base
-    const { data: orders, error: ordersError } = await supabase
-      .from("orders")
-      .select("coupon_id, coupon_code, total_amount, total_discounts, shipping_cost, financial_status, created_at")
-      .eq("financial_status", "paid");
+    const { data: orders, error: ordersError } = await selectAll((from, to) =>
+      supabase
+        .from("orders")
+        .select("coupon_id, coupon_code, total_amount, total_discounts, shipping_cost, financial_status, created_at")
+        .eq("financial_status", "paid")
+        .order("id")
+        .range(from, to)
+    );
 
     if (ordersError) {
-      return Response.json({ error: ordersError.message }, { status: 500 });
+      return Response.json({ error: ordersError }, { status: 500 });
     }
 
     const typedOrders = (orders ?? []) as Pick<

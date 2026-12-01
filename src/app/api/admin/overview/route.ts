@@ -2,6 +2,7 @@ import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { calculateOrderCommission } from "@/src/lib/utils";
 import type { WithdrawalOverview } from "@/src/types";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 const INACTIVE_DAYS = 30;
 
@@ -36,15 +37,19 @@ export async function GET() {
     const supabase = await createSupabaseServerClient();
     const [affiliatesRes, ordersRes, withdrawalsRes] = await Promise.all([
       supabase.from("affiliates").select("id, name, commission_rate"),
-      supabase
-        .from("orders")
-        .select("affiliate_id, total_amount, shipping_cost, created_at")
-        .eq("financial_status", "paid")
-        .not("affiliate_id", "is", null),
+      selectAll((from, to) =>
+        supabase
+          .from("orders")
+          .select("affiliate_id, total_amount, shipping_cost, created_at")
+          .eq("financial_status", "paid")
+          .not("affiliate_id", "is", null)
+          .order("id")
+          .range(from, to)
+      ),
       supabase.from("withdrawals").select("amount").eq("status", "requested"),
     ]);
-    const failed = affiliatesRes.error ?? ordersRes.error ?? withdrawalsRes.error;
-    if (failed) return Response.json({ error: failed.message }, { status: 500 });
+    const failed = affiliatesRes.error?.message ?? ordersRes.error ?? withdrawalsRes.error?.message;
+    if (failed) return Response.json({ error: failed }, { status: 500 });
 
     const affiliates = affiliatesRes.data ?? [];
     const orders = ordersRes.data ?? [];

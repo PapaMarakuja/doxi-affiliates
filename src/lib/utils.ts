@@ -86,6 +86,45 @@ export interface OrderForCommission {
 /** Prazo de garantia: comissão de venda paga só fica garantida após 7 dias (mesma regra da RPC de saque). */
 export const COMMISSION_HOLD_DAYS = 7;
 
+// ── Tamanhos (gráficos por tamanho) ──
+
+export const FIXED_SIZES = ["XP", "PP", "P", "M", "G", "GG", "XG"];
+export type SizePoint = { size: string } & Record<string, number | string>;
+
+/** Pulls the size out of a variant label/values: "Rosa / M" → "M"; prefers a known size when several values exist. */
+export function sizeOf(values: string[] | string): string {
+  const parts = (Array.isArray(values) ? values : values.split("/")).map((v) => v.trim().toUpperCase()).filter(Boolean);
+  return parts.find((p) => FIXED_SIZES.includes(p)) ?? parts[parts.length - 1] ?? "—";
+}
+
+/** Clothing sizes a product offers, in XP → XG order, from its variants values (e.g. [["Rosa", "M"], ["Rosa", "G"]]). */
+export function gradeOf(variantValues: string[][]): string[] {
+  const offered = new Set(variantValues.map((values) => sizeOf(values)));
+  return FIXED_SIZES.filter((size) => offered.has(size));
+}
+
+/**
+ * Every size of the product grade (zeros when empty) when the rows have clothing sizes; otherwise just the rows (e.g. colors).
+ * Without a known grade it falls back to XP → XG. Sizes outside the grade go at the end.
+ */
+export function toSizePoints(
+  rows: { size: string; counts: Record<string, number> }[],
+  seriesKeys: string[],
+  grade: string[] = []
+): SizePoint[] {
+  const empty = (size: string): SizePoint => ({ size, ...Object.fromEntries(seriesKeys.map((k) => [k, 0])) });
+  const hasSizes = rows.some((r) => FIXED_SIZES.includes(r.size));
+  const base = grade.length > 0 ? grade : FIXED_SIZES;
+  const points = new Map<string, SizePoint>(hasSizes ? base.map((s) => [s, empty(s)]) : []);
+  for (const row of rows) {
+    const point = points.get(row.size) ?? empty(row.size);
+    for (const key of seriesKeys) point[key] = Number(point[key]) + (row.counts[key] ?? 0);
+    points.set(row.size, point);
+  }
+  return [...points.values()];
+}
+
+
 /** Assuntos do formulário de suporte (validados na API). */
 export const SUPPORT_TOPICS: string[] = ["Comissão e vendas", "Saques", "Cupom e link", "Conta e cadastro", "Outro assunto"];
 

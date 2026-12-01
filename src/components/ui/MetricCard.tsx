@@ -4,6 +4,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { Card } from "@/src/components/ui/Card";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { cn } from "@/src/lib/utils";
+import { DachshundShape } from "@/src/components/ui/DachshundShape";
 
 export type MetricTone = "pink" | "green" | "blue" | "amber" | "red" | "purple" | "navy";
 
@@ -23,23 +24,6 @@ interface MetricCardProps {
   hint?: React.ReactNode;
   loading?: boolean;
   valueClassName?: string;
-}
-
-/** Dachshund estilizado (corpo-salsicha) usado como marca d'água dos cards. */
-function DachshundShape({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 200 100" aria-hidden="true" focusable="false">
-      <path d="M44 48 C 34 40, 26 30, 20 22" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" />
-      <rect x="38" y="34" width="118" height="34" rx="17" />
-      <rect x="50" y="58" width="10" height="26" rx="5" />
-      <rect x="68" y="58" width="10" height="26" rx="5" />
-      <rect x="124" y="58" width="10" height="26" rx="5" />
-      <rect x="142" y="58" width="10" height="26" rx="5" />
-      <circle cx="160" cy="32" r="17" />
-      <rect x="164" y="30" width="30" height="15" rx="7.5" />
-      <ellipse cx="152" cy="42" rx="7" ry="14" transform="rotate(-18 152 42)" />
-    </svg>
-  );
 }
 
 export function MetricCard({

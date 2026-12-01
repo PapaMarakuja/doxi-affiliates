@@ -8,6 +8,7 @@ import type { MonthlyChartPoint } from '@/src/types';
 
 const COMMISSION_COLOR = 'var(--pink-dark)';
 const SALES_COLOR = 'var(--info)';
+const CANCELLED_COLOR = 'var(--error)';
 
 interface ChartTooltipProps {
   active?: boolean;
@@ -15,9 +16,13 @@ interface ChartTooltipProps {
   color: string;
   caption: string;
   format: (value: number) => string;
+  /** Second line (e.g. cancelled orders) shown under the main value. */
+  extra?: { label: (point: MonthlyChartPoint) => string; color: string };
+  /** Hide the main value (its series is turned off in the legend). */
+  hideMain?: boolean;
 }
 
-function ChartTooltip({ active, payload, color, caption, format }: ChartTooltipProps) {
+function ChartTooltip({ active, payload, color, caption, format, extra, hideMain = false }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
   const point = payload[0];
   return (
@@ -27,8 +32,17 @@ function ChartTooltip({ active, payload, color, caption, format }: ChartTooltipP
         <span className='dash-chart-tooltip-label'>{point.payload.period}</span>
       </div>
       <div className='dash-chart-tooltip-body'>
-        <span className='dash-chart-tooltip-value'>{format(point.value)}</span>
-        <span className='dash-chart-tooltip-sub'>{caption}</span>
+        {!hideMain && (
+          <>
+            <span className='dash-chart-tooltip-value'>{format(point.value)}</span>
+            <span className='dash-chart-tooltip-sub'>{caption}</span>
+          </>
+        )}
+        {extra && (
+          <span className='mt-1 text-xs font-bold' style={{ color: extra.color }}>
+            {extra.label(point.payload)}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -41,9 +55,12 @@ interface ChartCardProps {
   color: string;
   loading: boolean;
   children: React.ReactElement;
+  /** Clickable legend under the chart: each item turns its series on/off. */
+  legend?: { key: string; label: string; color: string; active: boolean }[];
+  onToggleLegend?: (key: string) => void;
 }
 
-function ChartCard({ title, total, month, color, loading, children }: ChartCardProps) {
+function ChartCard({ title, total, month, color, loading, children, legend, onToggleLegend }: ChartCardProps) {
   return (
     <section className='dash-main-card' style={{ '--chart-color': color } as React.CSSProperties}>
       <div className='dash-chart-header'>
@@ -71,6 +88,22 @@ function ChartCard({ title, total, month, color, loading, children }: ChartCardP
           </ResponsiveContainer>
         )}
       </div>
+      {legend && (
+        <div className='mt-3 flex flex-wrap justify-center gap-2'>
+          {legend.map((item) => (
+            <button
+              key={item.key}
+              type='button'
+              aria-pressed={item.active}
+              onClick={() => onToggleLegend?.(item.key)}
+              className={`inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-semibold transition-opacity ${item.active ? 'bg-soft text-main' : 'text-muted opacity-50'}`}
+            >
+              <span className='size-2.5 rounded-full' style={{ background: item.color }} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -79,6 +112,17 @@ const axisTick = { fill: 'var(--text-muted)', fontSize: 12 };
 
 export function DashboardCharts({ data, loading }: { data: MonthlyChartPoint[]; loading: boolean }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [hiddenSales, setHiddenSales] = useState<Set<string>>(new Set());
+  const showSales = !hiddenSales.has('sales');
+  const showCancelled = !hiddenSales.has('cancelled');
+  // Keeps at least one series on, so the chart never ends up empty.
+  const toggleSales = (key: string) =>
+    setHiddenSales((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else if (next.size === 0) next.add(key);
+      return next;
+    });
   const totalCommission = data.reduce((sum, p) => sum + p.commission, 0);
   const totalSales = data.reduce((sum, p) => sum + p.sales, 0);
   const current = data.at(-1); // último ponto = mês atual
@@ -119,6 +163,11 @@ export function DashboardCharts({ data, loading }: { data: MonthlyChartPoint[]; 
         month={formatNumber(current?.sales ?? 0)}
         color={SALES_COLOR}
         loading={loading}
+        legend={[
+          { key: 'sales', label: 'Pagas', color: SALES_COLOR, active: showSales },
+          { key: 'cancelled', label: 'Canceladas ou reembolsadas', color: CANCELLED_COLOR, active: showCancelled },
+        ]}
+        onToggleLegend={toggleSales}
       >
         <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
           <defs>
@@ -132,16 +181,39 @@ export function DashboardCharts({ data, loading }: { data: MonthlyChartPoint[]; 
           <YAxis axisLine={false} tickLine={false} tick={axisTick} width={40} allowDecimals={false} />
           <Tooltip
             cursor={{ stroke: SALES_COLOR, strokeOpacity: 0.12, strokeWidth: 28 }}
-            content={<ChartTooltip color={SALES_COLOR} caption='Vendas pagas no mês' format={formatNumber} />}
+            content={
+              <ChartTooltip
+                color={SALES_COLOR}
+                caption='Vendas pagas no mês'
+                format={formatNumber}
+                hideMain={!showSales}
+                extra={showCancelled ? {
+                  color: CANCELLED_COLOR,
+                  label: (p) => `${formatNumber(p.cancelled)} ${p.cancelled === 1 ? 'cancelada ou reembolsada' : 'canceladas ou reembolsadas'}`,
+                } : undefined}
+              />
+            }
           />
           <Area
             type='monotone'
             dataKey='sales'
+            hide={!showSales}
             stroke={SALES_COLOR}
             strokeWidth={3}
             fill='url(#salesFill)'
             dot={{ r: 4, fill: 'var(--card-bg)', stroke: SALES_COLOR, strokeWidth: 2 }}
             activeDot={{ r: 6, fill: SALES_COLOR, stroke: 'var(--card-bg)', strokeWidth: 3 }}
+          />
+          <Area
+            type='monotone'
+            dataKey='cancelled'
+            hide={!showCancelled}
+            stroke={CANCELLED_COLOR}
+            strokeWidth={2}
+            strokeDasharray='5 4'
+            fill='none'
+            dot={{ r: 3, fill: 'var(--card-bg)', stroke: CANCELLED_COLOR, strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: CANCELLED_COLOR, stroke: 'var(--card-bg)', strokeWidth: 2 }}
           />
         </AreaChart>
       </ChartCard>

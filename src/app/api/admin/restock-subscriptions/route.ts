@@ -50,7 +50,16 @@ export async function GET() {
       console.error("GET /api/admin/restock-subscriptions nuvemshop error:", err);
       return catalog;
     });
-    return Response.json({ data: groupRestockSubscriptions(rows, fullCatalog) });
+    const overview = groupRestockSubscriptions(rows, fullCatalog);
+    // The grade only trims the chart: without it the chart falls back to XP → XG.
+    const grades = await new NuvemshopService()
+      .getProductGrades(overview.products.map((p) => String(p.product_id)))
+      .catch((err) => {
+        console.error("GET /api/admin/restock-subscriptions grades error:", err);
+        return new Map<string, string[]>();
+      });
+    for (const product of overview.products) product.grade = grades.get(String(product.product_id)) ?? [];
+    return Response.json({ data: overview });
   } catch (err) {
     console.error("GET /api/admin/restock-subscriptions error:", err);
     return Response.json({ error: getErrorMessage(err, "Erro ao carregar notificações") }, { status: 500 });

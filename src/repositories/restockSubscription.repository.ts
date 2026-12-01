@@ -36,6 +36,7 @@ export function groupRestockSubscriptions(
       name: info?.name ?? null,
       url: info?.url ?? null,
       image_url: info?.image_url ?? null,
+      grade: [],
       total: 0,
       pending: 0,
       notified: 0,

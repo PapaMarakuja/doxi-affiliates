@@ -106,8 +106,8 @@
 
 .stat-card-shape {
   position: absolute;
-  right: -26px;
-  bottom: -18px;
+  right: -4px;
+  bottom: -10px;
   width: 150px;
   height: auto;
   fill: currentColor;
@@ -144,8 +144,8 @@
 
 .stat-card--compact .stat-card-shape {
   width: 116px;
-  right: -22px;
-  bottom: -16px;
+  right: -4px;
+  bottom: -8px;
 }
 
 /* Highlight: número principal da tela */
@@ -542,7 +542,7 @@
 
 /* ── Mini table (inside modals/cards) ── */
 .mini-table-wrap {
-  overflow: hidden;
+  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
@@ -568,6 +568,13 @@
 .mini-table td {
   padding: 10px 12px;
   color: var(--text-main);
+}
+
+@media (max-width: 639px) {
+  .mini-table th,
+  .mini-table td {
+    padding-inline: 8px;
+  }
 }
 
 .mini-table tbody tr {
@@ -829,4 +836,17 @@
   border-color: transparent;
   background: var(--pink-light);
   color: var(--navy);
+}
+
+/* ── Charts (recharts) ── */
+/* The chart is focusable for keyboard users; hide the ring on mouse/touch clicks only. */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-wrapper :focus:not(:focus-visible) {
+  outline: none;
+}
+
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--pink-dark);
+  outline-offset: 2px;
+  border-radius: 8px;
 }

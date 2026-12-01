@@ -422,7 +422,8 @@ export class OrderSyncService {
     const monthlyCommissionsPending = pendingComm(monthlyPaid);
     const monthlyRevenue = monthlyPaid.reduce((acc, o) => acc + (o.total_amount - (o.shipping_cost ?? 0)), 0);
 
-    const chartMonthly = this.buildMonthlyChart(paidOrders, calcComm);
+    const cancelledOrders = orders.filter((o) => o.cancelled_at !== null || o.financial_status === "refunded");
+    const chartMonthly = this.buildMonthlyChart(paidOrders, cancelledOrders, calcComm);
 
     return {
       isAdmin: role === "admin",
@@ -443,7 +444,11 @@ export class OrderSyncService {
     };
   }
 
-  private buildMonthlyChart(paidOrders: Orders[], calcComm: (o: Orders) => number): MonthlyChartPoint[] {
+  private buildMonthlyChart(
+    paidOrders: Orders[],
+    cancelledOrders: Orders[],
+    calcComm: (o: Orders) => number
+  ): MonthlyChartPoint[] {
     const now = new Date();
     const short = new Intl.DateTimeFormat("pt-BR", { month: "short" });
     const long = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
@@ -452,16 +457,18 @@ export class OrderSyncService {
     for (let i = 11; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${d.getMonth()}`;
-      const ordersInMonth = paidOrders.filter((o) => {
+      const inMonth = (o: Orders) => {
         const od = new Date(o.created_at);
         return `${od.getFullYear()}-${od.getMonth()}` === key;
-      });
+      };
+      const ordersInMonth = paidOrders.filter(inMonth);
       const month = short.format(d).replace(".", "");
       result.push({
         label: `${month.charAt(0).toUpperCase()}${month.slice(1)}/${String(d.getFullYear()).slice(2)}`,
         period: long.format(d),
         commission: parseFloat(ordersInMonth.reduce((acc, o) => acc + calcComm(o), 0).toFixed(2)),
         sales: ordersInMonth.length,
+        cancelled: cancelledOrders.filter(inMonth).length,
       });
     }
 

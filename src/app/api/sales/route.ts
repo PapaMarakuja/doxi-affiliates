@@ -2,6 +2,7 @@ import { getAuthenticatedAffiliate } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { calculateOrderCommission, getAffiliateDataStartDate, getOrderItemName, isCommissionReleased } from "@/src/lib/utils";
 import type { OrderWithItems } from "@/src/types/orders";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export async function GET(request: Request) {
   const { data: affiliate, error: authError } = await getAuthenticatedAffiliate();
@@ -36,34 +37,35 @@ export async function GET(request: Request) {
     }
 
     // Buscar as orders e os order_items aninhados
-    let ordersQuery = supabase
-      .from("orders")
-      .select(`
-        id,
-        external_order_id,
-        created_at,
-        financial_status,
-        total_amount,
-        total_discounts,
-        shipping_cost,
-        cancelled_at,
-        order_items (
-          product_name,
-          variant_label,
-          products ( name ),
-          quantity
-        )
-      `)
-      .in("coupon_id", couponIds);
+    const { data: ordersData, error: ordersError } = await selectAll((from, to) => {
+      let ordersQuery = supabase
+        .from("orders")
+        .select(`
+          id,
+          external_order_id,
+          created_at,
+          financial_status,
+          total_amount,
+          total_discounts,
+          shipping_cost,
+          cancelled_at,
+          order_items (
+            product_name,
+            variant_label,
+            products ( name ),
+            quantity
+          )
+        `)
+        .in("coupon_id", couponIds);
 
-    if (affiliateDataStartDate) {
-      ordersQuery = ordersQuery.gte("created_at", affiliateDataStartDate);
-    }
-
-    const { data: ordersData, error: ordersError } = await ordersQuery.order("created_at", { ascending: false });
+      if (affiliateDataStartDate) {
+        ordersQuery = ordersQuery.gte("created_at", affiliateDataStartDate);
+      }
+      return ordersQuery.order("created_at", { ascending: false }).order("id").range(from, to);
+    });
 
     if (ordersError) {
-      throw ordersError;
+      throw new Error(ordersError);
     }
 
     const rate = affiliate.commission_rate ?? 0;

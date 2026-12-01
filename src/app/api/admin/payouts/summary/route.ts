@@ -2,6 +2,7 @@ import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { PayoutRepository } from "@/src/repositories/payout.repository";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { getAffiliateDataStartDate, calculateOrderCommission } from "@/src/lib/utils";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export async function GET() {
   const { data: admin, error: adminError } = await getAuthenticatedAdmin();
@@ -20,7 +21,15 @@ export async function GET() {
     // Total pending calculation across all affiliates
     // Reusing the summary logic from affiliates-dashboard
     const { data: affiliates } = await supabase.from("affiliates").select("id, commission_rate, created_at");
-    const { data: allOrders } = await supabase.from("orders").select("affiliate_id, total_amount, total_discounts, shipping_cost, created_at").eq('financial_status', 'paid');
+    const { data: allOrders, error: ordersError } = await selectAll((from, to) =>
+      supabase
+        .from("orders")
+        .select("affiliate_id, total_amount, total_discounts, shipping_cost, created_at")
+        .eq("financial_status", "paid")
+        .order("id")
+        .range(from, to)
+    );
+    if (ordersError) throw new Error(ordersError);
     const { data: allAchievements } = await supabase.from("affiliate_achievements").select("affiliate_id, unlocked_at, achievement_definitions(reward_value)");
     const { data: allPayouts } = await supabase.from("payouts").select("affiliate_id, amount, status").not("status", "eq", "cancelled");
 

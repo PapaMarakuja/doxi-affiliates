@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { AuthService } from "@/src/services/auth.service";
 import { getAffiliateDataStartDate, calculateOrderCommission } from "@/src/lib/utils";
 import type { AffiliateAchievement } from "@/src/types/achievements";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export async function GET(request: Request) {
   try {
@@ -20,17 +21,22 @@ export async function GET(request: Request) {
 
     const [
       { data: affiliates },
-      { data: orders },
       { data: affAchievements },
       { data: payouts }
     ] = await Promise.all([
       supabase.from("affiliates").select("*"),
-      supabase.from("orders").select("id, affiliate_id, total_amount, total_discounts, shipping_cost, created_at, financial_status").eq('financial_status', 'paid'), // Consider only paid orders for commission? The image shows "Pedidos no mês: 138". Maybe all orders? Let's get all and filter inside.
       supabase.from("affiliate_achievements").select("*, achievement_definitions(*)"),
       supabase.from("payouts").select("*")
     ]);
 
-    const { data: allOrders } = await supabase.from("orders").select("id, affiliate_id, total_amount, total_discounts, shipping_cost, created_at, financial_status");
+    const { data: allOrders, error: ordersError } = await selectAll((from, to) =>
+      supabase
+        .from("orders")
+        .select("id, affiliate_id, total_amount, total_discounts, shipping_cost, created_at, financial_status")
+        .order("id")
+        .range(from, to)
+    );
+    if (ordersError) throw new Error(ordersError);
 
     const startDate = new Date(year, month, 1);
     const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);

@@ -29,6 +29,8 @@ export interface RestockProductSummary {
   name: string | null;
   url: string | null;
   image_url: string | null;
+  /** Sizes the product offers (XP → XG); empty when unknown. */
+  grade: string[];
   total: number;
   pending: number;
   notified: number;

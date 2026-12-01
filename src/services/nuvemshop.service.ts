@@ -4,7 +4,13 @@ import type {
   NormalizedOrder,
   NormalizedCustomer,
 } from "./storeService.interface";
-import type { NuvemshopOrder, NuvemshopProductInfo, NuvemshopProductUrl } from "@/src/types";
+import type {
+  NuvemshopOrder,
+  NuvemshopProductInfo,
+  NuvemshopProductUrl,
+  NuvemshopProductVariants,
+} from "@/src/types";
+import { gradeOf } from "@/src/lib/utils";
 
 // ── Variáveis de ambiente ──────────────────────────────────────────────────
 const NUVEMSHOP_USER_ID = process.env.NUVEMSHOP_USER_ID!;
@@ -218,6 +224,32 @@ export class NuvemshopService implements IStoreService {
     }
   }
 
+  /** Paid, open orders not shipped yet ("Por embalar" = unpacked, "Por enviar" = unfulfilled), only the fields the shipping page needs. */
+  async getOpenPaidOrdersByShipping(shippingStatus: "unpacked" | "unfulfilled"): Promise<NuvemshopOrder[]> {
+    const params = new URLSearchParams({
+      status: "open",
+      payment_status: "paid",
+      shipping_status: shippingStatus,
+      per_page: "200",
+      fields: "id,products",
+    });
+    const orders: NuvemshopOrder[] = [];
+    let endpoint: string | undefined = `/orders?${params.toString()}`;
+    while (endpoint) {
+      try {
+        const { data, nextPage }: { data: NuvemshopOrder[]; nextPage: string | undefined } =
+          await this.fetchFromNuvemshop<NuvemshopOrder[]>(endpoint);
+        orders.push(...data);
+        endpoint = nextPage?.replace(this.baseUrl, "");
+      } catch (err) {
+        // Nuvemshop answers 404 ("Last page is 0") when the filter has no orders.
+        if (err instanceof Error && err.message.includes(" 404 ")) break;
+        throw err;
+      }
+    }
+    return orders;
+  }
+
   /** Name, link and first image of one product; null when it does not exist (deleted) or the API fails. */
   async getProductInfo(
     externalProductId: string
@@ -234,6 +266,26 @@ export class NuvemshopService implements IStoreService {
     } catch {
       return null;
     }
+  }
+
+  /** Size grade (XP → XG that the product actually offers) per product id; lists the catalog instead of one call per product. */
+  async getProductGrades(externalProductIds: string[]): Promise<Map<string, string[]>> {
+    const wanted = new Set(externalProductIds);
+    const grades = new Map<string, string[]>();
+    let endpoint: string | undefined = "/products?per_page=200&fields=id,variants";
+
+    while (endpoint && grades.size < wanted.size) {
+      const { data, nextPage }: { data: NuvemshopProductVariants[]; nextPage: string | undefined } =
+        await this.fetchFromNuvemshop<NuvemshopProductVariants[]>(endpoint);
+      for (const product of data) {
+        const id = String(product.id);
+        if (!wanted.has(id)) continue;
+        grades.set(id, gradeOf(product.variants.map((v) => v.values.map((value) => value.pt ?? Object.values(value)[0] ?? ""))));
+      }
+      endpoint = nextPage?.replace(this.baseUrl, "");
+    }
+
+    return grades;
   }
 
   /** Lists the catalog (few pages) instead of one request per product, to stay under the rate limit. */

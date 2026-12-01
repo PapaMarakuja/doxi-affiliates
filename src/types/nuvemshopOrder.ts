@@ -41,6 +41,12 @@ export interface NuvemshopProductInfo {
   images: { src: string }[];
 }
 
+/** GET /products com `fields=id,variants`: só os valores das variantes (ex.: [{ pt: "Rosa" }, { pt: "M" }]). */
+export interface NuvemshopProductVariants {
+  id: number;
+  variants: { values: Record<string, string>[] }[];
+}
+
 /** Shape esperado da entidade "Order" na API da Nuvemshop. */
 export interface NuvemshopOrder {
   id: number;

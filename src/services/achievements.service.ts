@@ -3,6 +3,7 @@ import { AuthService } from "./auth.service";
 import type { ApiResponse } from "@/src/types";
 import type { AchievementDefinition, AffiliateAchievement, AffiliateAchievementWithAffiliate } from "@/src/types/achievements";
 import { calculateOrderCommission, getAffiliateDataStartDate } from "@/src/lib/utils";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 type ClaimByAchievementInput = {
   affiliateId: string;
@@ -247,19 +248,17 @@ export class AchievementsService {
     const couponIds = (coupons ?? []).map((coupon) => coupon.id);
     if (!couponIds.length) return { data: 0, error: null };
 
-    let ordersQuery = supabase
-      .from("orders")
-      .select("created_at, financial_status, total_amount, total_discounts, shipping_cost")
-      .in("coupon_id", couponIds)
-      .eq("financial_status", "paid");
+    const { data: orders, error: orderError } = await selectAll((from, to) => {
+      let ordersQuery = supabase
+        .from("orders")
+        .select("created_at, financial_status, total_amount, total_discounts, shipping_cost")
+        .in("coupon_id", couponIds)
+        .eq("financial_status", "paid");
+      if (affiliateDataStartDate) ordersQuery = ordersQuery.gte("created_at", affiliateDataStartDate);
+      return ordersQuery.order("id").range(from, to);
+    });
 
-    if (affiliateDataStartDate) {
-      ordersQuery = ordersQuery.gte("created_at", affiliateDataStartDate);
-    }
-
-    const { data: orders, error: orderError } = await ordersQuery;
-
-    if (orderError) return { data: null, error: orderError.message };
+    if (orderError) return { data: null, error: orderError };
 
     const paidOrders = orders ?? [];
     if (["total_conversions", 'cycle_conversions'].includes(params.metric)) {

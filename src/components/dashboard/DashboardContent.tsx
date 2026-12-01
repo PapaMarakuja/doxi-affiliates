@@ -20,10 +20,11 @@ import type { DashboardData, Affiliate, Coupon } from '@/src/types';
 import { Skeleton } from '@/src/components/ui/Skeleton';
 import { useToast } from '@/src/contexts/ToastContext';
 import { Card } from '@/src/components/ui/Card';
+import { Button } from '@/src/components/ui/Button';
 import { DashboardCharts } from './DashboardCharts';
 import { AdminOverview } from './AdminOverview';
 import { MetricCard, type MetricTone, type MetricVariant } from '@/src/components/ui/MetricCard';
-import { formatCommissionSplit, formatCurrency, formatNumber, getAffiliateLink } from '@/src/lib/utils';
+import { formatCommissionSplit, formatCurrency, formatDate, formatNumber, getAffiliateLink } from '@/src/lib/utils';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -127,7 +128,6 @@ export default function DashboardContent() {
     }
   }
 
-  const canSync = !syncing && !fullSyncing;
 
   // Stats derivados dos dados reais
   const stats: { id: string; label: string; icon: IconDefinition; value: string; tone: MetricTone; variant?: MetricVariant; hint?: string }[] = [
@@ -293,68 +293,77 @@ export default function DashboardContent() {
       <DashboardCharts data={dashData?.chartMonthly ?? []} loading={initialLoading} />
 
 
-        <div className='dash-footer-sync'>
-          <div className='dash-sync-message'>
-            {lastSyncSuccess && dashData?.syncResult && (
-              <ul className='dash-sync-status-list'>
-                {dashData.syncResult.shopify && (
-                  <li className={`dash-sync-item ${dashData.syncResult.shopify.error ? 'dash-sync-item--error' : 'dash-sync-item--success'}`}>
-                    <FontAwesomeIcon icon={dashData.syncResult.shopify.error ? faCircleExclamation : faCircleCheck} />
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="icon-tile icon-tile--sm">
+              <FontAwesomeIcon icon={faArrowsRotate} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-main">Pedidos da loja</p>
+              <p className="text-xs text-muted">
+                {dashData?.lastSyncedAt
+                  ? `Última sincronização: ${formatDate(dashData.lastSyncedAt, true)}`
+                  : "Ainda não sincronizado"}
+              </p>
+              {lastSyncSuccess && dashData?.syncResult && (
+                <ul className="dash-sync-status-list mt-2">
+                  {dashData.syncResult.shopify && (
+                    <li className={`dash-sync-item ${dashData.syncResult.shopify.error ? "dash-sync-item--error" : "dash-sync-item--success"}`}>
+                      <FontAwesomeIcon icon={dashData.syncResult.shopify.error ? faCircleExclamation : faCircleCheck} />
+                      <span>
+                        <strong>Shopify</strong>
+                        {dashData.syncResult.shopify.error
+                          ? `: Erro — ${dashData.syncResult.shopify.error}`
+                          : `: ${dashData.syncResult.shopify.newOrders} novo(s), ${dashData.syncResult.shopify.updatedOrders} atualizado(s)`}
+                      </span>
+                    </li>
+                  )}
+                  <li className={`dash-sync-item ${dashData.syncResult.nuvemshop?.error ? "dash-sync-item--error" : "dash-sync-item--success"}`}>
+                    <FontAwesomeIcon icon={dashData.syncResult.nuvemshop?.error ? faCircleExclamation : faCircleCheck} />
                     <span>
-                      <strong>Shopify</strong>
-                      {dashData.syncResult.shopify.error
-                        ? `: Erro — ${dashData.syncResult.shopify.error}`
-                        : `: ${dashData.syncResult.shopify.newOrders} novo(s), ${dashData.syncResult.shopify.updatedOrders} atualizado(s)`}
+                      <strong>Nuvemshop</strong>
+                      {dashData.syncResult.nuvemshop?.error
+                        ? `: Erro — ${dashData.syncResult.nuvemshop.error}`
+                        : `: ${dashData.syncResult.nuvemshop?.newOrders ?? 0} novo(s), ${dashData.syncResult.nuvemshop?.updatedOrders ?? 0} atualizado(s)`}
                     </span>
                   </li>
-                )}
-                <li className={`dash-sync-item ${dashData.syncResult.nuvemshop?.error ? 'dash-sync-item--error' : 'dash-sync-item--success'}`}>
-                  <FontAwesomeIcon icon={dashData.syncResult.nuvemshop?.error ? faCircleExclamation : faCircleCheck} />
-                  <span>
-                    <strong>Nuvemshop</strong>
-                    {dashData.syncResult.nuvemshop?.error
-                      ? `: Erro — ${dashData.syncResult.nuvemshop.error}`
-                      : `: ${dashData.syncResult.nuvemshop?.newOrders ?? 0} novo(s), ${dashData.syncResult.nuvemshop?.updatedOrders ?? 0} atualizado(s)`}
-                  </span>
-                </li>
-              </ul>
-            )}
+                </ul>
+              )}
+            </div>
           </div>
 
-          <div className='dash-sync-actions'>
-            {/* Botão de Sync Completo — apenas para admin */}
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:shrink-0">
             {isAdmin && (
-              <button
-                className={`ui-button w-fit dash-sync-btn ${fullSyncing ? '' : 'ui-button--warning'}`}
+              <Button
+                variant="transparent"
+                outline
+                size="sm"
+                className="sm:w-auto"
                 onClick={handleFullSync}
-                disabled={fullSyncing || syncing}
-                id='full-sync-btn'
+                loading={fullSyncing}
+                disabled={syncing}
+                title="Reimporta todos os pedidos desde o início. Demora mais."
+                id="full-sync-btn"
               >
-                {fullSyncing ? (
-                  <span className='dash-sync-spinner dash-sync-spinner--warning' />
-                ) : (
-                  <FontAwesomeIcon icon={faCloudArrowDown} />
-                )}
-                <span>{fullSyncing ? 'Importando tudo...' : 'Sync Completo'}</span>
-              </button>
+                {!fullSyncing && <FontAwesomeIcon icon={faCloudArrowDown} />}
+                {fullSyncing ? "Importando tudo..." : "Sync completo"}
+              </Button>
             )}
-
-            {/* Botão de Sync */}
-            <button
-              className={`ui-button w-fit dash-sync-btn ${canSync ? 'ui-button--info' : ''}`}
+            <Button
+              size="sm"
+              className="sm:w-auto"
               onClick={handleSync}
-              disabled={!canSync}
-              id='sync-orders-btn'
+              loading={syncing}
+              disabled={fullSyncing}
+              id="sync-orders-btn"
             >
-              {syncing ? (
-                <span className='dash-sync-spinner' />
-              ) : (
-                <FontAwesomeIcon icon={faArrowsRotate} />
-              )}
-              <span>{syncing ? 'Sincronizando...' : 'Sincronizar Pedidos'}</span>
-            </button>
+              {!syncing && <FontAwesomeIcon icon={faArrowsRotate} />}
+              {syncing ? "Sincronizando..." : "Sincronizar pedidos"}
+            </Button>
           </div>
         </div>
+      </Card>
 
       {isAdmin && <AdminOverview />}
     </div>

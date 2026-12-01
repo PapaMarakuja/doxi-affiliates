@@ -85,4 +85,6 @@ export interface MonthlyChartPoint {
   period: string; // "maio de 2026"
   commission: number;
   sales: number;
+  /** Pedidos cancelados ou reembolsados no mês (fora de "sales"). */
+  cancelled: number;
 }

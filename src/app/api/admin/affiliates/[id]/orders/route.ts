@@ -4,6 +4,7 @@ import { getAffiliateDataStartDate, calculateOrderCommission, getOrderItemName }
 import type { OrderWithItems } from "@/src/types/orders";
 
 import { NextRequest } from "next/server";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export async function GET(
   request: NextRequest,
@@ -43,36 +44,35 @@ export async function GET(
     // period_start que será devolvido ao cliente para exibir na modal
     const periodStart = startDate;
 
-    let query = supabase
-      .from("orders")
-      .select(`
-        id,
-        external_order_id,
-        created_at,
-        financial_status,
-        total_amount,
-        total_discounts,
-        shipping_cost,
-        coupon_code,
-        order_items (
-          product_name,
-          variant_label,
-          products ( name ),
-          quantity,
-          unit_price
-        )
+    const { data: orders, error } = await selectAll((from, to) => {
+      let query = supabase
+        .from("orders")
+        .select(`
+          id,
+          external_order_id,
+          created_at,
+          financial_status,
+          total_amount,
+          total_discounts,
+          shipping_cost,
+          coupon_code,
+          order_items (
+            product_name,
+            variant_label,
+            products ( name ),
+            quantity,
+            unit_price
+          )
       `)
-      .eq("affiliate_id", affiliateId)
-      .eq("financial_status", "paid")
-      .gte("created_at", startDate);
+        .eq("affiliate_id", affiliateId)
+        .eq("financial_status", "paid")
+        .gte("created_at", startDate);
 
-    if (toParam) {
-      query = query.lte("created_at", toParam);
-    }
+      if (toParam) query = query.lte("created_at", toParam);
+      return query.order("created_at", { ascending: false }).order("id").range(from, to);
+    });
 
-    const { data: orders, error } = await query.order("created_at", { ascending: false });
-
-    if (error) throw error;
+    if (error) throw new Error(error);
 
     // Without generated DB types, supabase-js types the many-to-one `products` embed as an array (it is an object at runtime).
     const result = ((orders || []) as unknown as OrderWithItems[]).map((o) => {

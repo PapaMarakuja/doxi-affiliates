@@ -11,6 +11,7 @@ import {
   faFolderOpen,
   faTrophy,
   faBell,
+  faBoxesPacking,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
@@ -27,4 +28,5 @@ export const iconMap: Record<string, IconDefinition> = {
   faFolderOpen,
   faTrophy,
   faBell,
+  faBoxesPacking,
 };

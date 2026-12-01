@@ -117,23 +117,6 @@
 
 /* ── Footer Sync Section ──────────────── */
 
-.dash-footer-sync {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 24px 32px;
-  background: rgba(241, 164, 172, 0.05);
-  border-radius: 20px;
-  border: 1px dashed var(--pink-light);
-  gap: 24px;
-  margin-top: 8px;
-}
-
-.dark .dash-footer-sync {
-  background: rgba(241, 164, 172, 0.03);
-  border-color: rgba(241, 164, 172, 0.2);
-}
-
 .dash-sync-message {
   display: flex;
   align-items: flex-start;
@@ -295,12 +278,6 @@
 }
 
 @media (max-width: 768px) {
-  .dash-footer-sync {
-    flex-direction: column;
-    text-align: center;
-    padding: 24px;
-  }
-
   .dash-sync-actions {
     width: 100%;
     flex-direction: column;

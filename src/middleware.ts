@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 const PUBLIC_PAGE_PATHS = new Set<string>(["/login", "/cadastro"]);
 const PUBLIC_API_PREFIXES = ["/api/auth/login", "/api/cadastro"];
-const ADMIN_PAGE_PREFIXES = ["/afiliados", "/cupons", "/gerenciar-conquistas"];
+const ADMIN_PAGE_PREFIXES = ["/afiliados", "/cupons", "/gerenciar-conquistas", "/expedicao"];
 const PROTECTED_PAGE_PREFIXES = [
   "/dashboard",
   "/afiliados",

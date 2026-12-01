@@ -1,5 +1,6 @@
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/src/lib/supabase/server";
 import type { Orders, SyncState, Coupon, Affiliate, OrderSource, OrderItem, Product } from "@/src/types";
+import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export type OrderItemInsert = Pick<
   OrderItem,
@@ -112,9 +113,10 @@ export class OrderSyncRepository {
 
   async getAllOrders(): Promise<Orders[]> {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
-    if (error) return [];
-    return (data as Orders[]) ?? [];
+    const { data: rows, error } = await selectAll<Orders>((from, to) =>
+      supabase.from("orders").select("*").order("created_at", { ascending: false }).order("id").range(from, to)
+    );
+    return error ? [] : rows;
   }
 
   async getOrdersByCouponAffiliateId(affiliateId: string, fromCreatedAt?: string): Promise<Orders[]> {
@@ -122,11 +124,12 @@ export class OrderSyncRepository {
     const { data: coupons, error: couponsError } = await supabase.from("coupons").select("id").eq("affiliate_id", affiliateId);
     if (couponsError || !coupons || coupons.length === 0) return [];
     const couponIds = coupons.map((c: { id: string }) => c.id);
-    let query = supabase.from("orders").select("*").in("coupon_id", couponIds);
-    if (fromCreatedAt) query = query.gte("created_at", fromCreatedAt);
-    const { data, error } = await query.order("created_at", { ascending: false });
-    if (error) return [];
-    return (data as Orders[]) ?? [];
+    const { data: rows, error } = await selectAll<Orders>((from, to) => {
+      let query = supabase.from("orders").select("*").in("coupon_id", couponIds);
+      if (fromCreatedAt) query = query.gte("created_at", fromCreatedAt);
+      return query.order("created_at", { ascending: false }).order("id").range(from, to);
+    });
+    return error ? [] : rows;
   }
 
   async getAllCoupons(): Promise<Coupon[]> {
