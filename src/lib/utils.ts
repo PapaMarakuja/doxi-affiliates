@@ -187,3 +187,138 @@ export function getOrderItemName(item: {
   const name = item.products?.name ?? item.product_name ?? "Produto removido";
   return item.variant_label ? `${name} (${item.variant_label})` : name;
 }
+
+// ── Calculadora de preços (admin) ──
+
+/** Valores em R$ por peça/pedido/mês e percentuais em % (ex.: 6 = 6%). */
+export interface PricingInputs {
+  fabricPaid: number;       // valor pago no tecido (rolo/corte)
+  fabricMeters: number;     // metros comprados por esse valor
+  fabricPerPiece: number;   // metros de tecido gastos em uma peça
+  productCost: number;      // costura / confecção por peça
+  materialsCost: number;    // aviamentos, estampa, bordado
+  packagingCost: number;    // embalagem, tag, mimo
+  inboundFreight: number;   // frete de compra rateado por peça
+  otherCost: number;
+  lossPct: number;          // perdas e defeitos, sobre o custo da peça
+  fixedMonthly: number;     // custos fixos do mês
+  unitsPerMonth: number;    // peças vendidas por mês (rateio dos fixos)
+  shippingSubsidy: number;  // frete pago pela loja, por pedido
+  orderFixedFee: number;    // taxa fixa por transação, por pedido
+  itemsPerOrder: number;    // peças por pedido (rateio do que é por pedido)
+  taxPct: number;           // impostos sobre a venda
+  paymentPct: number;       // taxa do meio de pagamento
+  installmentPct: number;   // juros de parcelamento absorvidos
+  platformPct: number;      // taxa da plataforma
+  marketingPct: number;     // anúncios / marketing
+  returnsPct: number;       // devoluções, trocas e chargebacks
+  promoPct: number;         // desconto promocional médio
+  affiliateSharePct: number; // % das vendas com cupom de afiliado
+  couponPct: number;        // desconto do cupom
+  commissionPct: number;    // comissão do afiliado (sobre o valor com desconto)
+}
+
+export interface PricingBreakdownItem {
+  key: string;
+  label: string;
+  value: number; // R$ dentro do preço de venda
+}
+
+export interface PricingAnalysis {
+  price: number;
+  received: number;     // o que entra depois dos descontos
+  unitCost: number;     // custo total por peça (peça + perdas + fixos + por pedido)
+  profit: number;
+  marginPct: number;    // lucro sobre o recebido
+  markup: number;       // preço / custo
+  breakdown: PricingBreakdownItem[]; // soma = preço
+  breakEvenUnits: number | null; // peças/mês para pagar os fixos
+}
+
+const pct = (v: number) => (Number.isFinite(v) ? v : 0) / 100;
+const num = (v: number) => (Number.isFinite(v) ? v : 0);
+
+/** Custo do tecido em uma peça: preço do metro × metros gastos. */
+export function fabricCostPerPiece(i: Pick<PricingInputs, "fabricPaid" | "fabricMeters" | "fabricPerPiece">): number {
+  return num(i.fabricMeters) > 0 ? (num(i.fabricPaid) / num(i.fabricMeters)) * num(i.fabricPerPiece) : 0;
+}
+
+function pricingFactors(i: PricingInputs) {
+  const pieceCost = fabricCostPerPiece(i) + num(i.productCost) + num(i.materialsCost) + num(i.packagingCost) + num(i.inboundFreight) + num(i.otherCost);
+  const loss = pieceCost * pct(i.lossPct);
+  const fixedPerUnit = num(i.unitsPerMonth) > 0 ? num(i.fixedMonthly) / num(i.unitsPerMonth) : 0;
+  const perOrder = (num(i.shippingSubsidy) + num(i.orderFixedFee)) / Math.max(1, num(i.itemsPerOrder));
+  const affiliateShare = pct(i.affiliateSharePct);
+  return {
+    pieceCost,
+    loss,
+    fixedPerUnit,
+    perOrder,
+    unitCost: pieceCost + loss + fixedPerUnit + perOrder,
+    discount: pct(i.promoPct) + affiliateShare * pct(i.couponPct), // fração do preço que vira desconto
+    feesOnReceived: pct(i.taxPct) + pct(i.paymentPct) + pct(i.installmentPct) + pct(i.platformPct) + pct(i.marketingPct) + pct(i.returnsPct),
+    commission: affiliateShare * pct(i.commissionPct) * (1 - pct(i.promoPct) - pct(i.couponPct)), // fração do preço
+  };
+}
+
+/** Preço que deixa `marginPct` de lucro sobre o recebido; null quando taxas+descontos+margem passam de 100%. */
+export function priceForMargin(i: PricingInputs, marginPct: number): number | null {
+  const f = pricingFactors(i);
+  const divisor = (1 - f.discount) * (1 - f.feesOnReceived - pct(marginPct)) - f.commission;
+  if (divisor <= 0 || f.unitCost <= 0) return null;
+  return f.unitCost / divisor;
+}
+
+/** Arredonda para cima no próximo ",90" (87,30 → 87,90; 87,95 → 88,90). */
+export function roundUpTo90(price: number): number {
+  return Math.round((Math.ceil(price + 0.1) - 0.1) * 100) / 100;
+}
+
+export function analyzePrice(i: PricingInputs, price: number): PricingAnalysis {
+  const f = pricingFactors(i);
+  const received = price * (1 - f.discount);
+  const r = (share: number) => received * pct(share);
+  const commission = price * f.commission;
+  const fees = received * f.feesOnReceived;
+  const profit = received - fees - commission - f.unitCost;
+  const contribution = profit + f.fixedPerUnit; // antes de ratear os fixos
+  return {
+    price,
+    received,
+    unitCost: f.unitCost,
+    profit,
+    marginPct: received > 0 ? (profit / received) * 100 : 0,
+    markup: f.unitCost > 0 ? price / f.unitCost : 0,
+    breakEvenUnits: num(i.fixedMonthly) > 0 && contribution > 0 ? Math.ceil(num(i.fixedMonthly) / contribution) : null,
+    breakdown: [
+      { key: "piece", label: "Tecido, costura e materiais", value: f.pieceCost },
+      { key: "loss", label: "Perdas e defeitos", value: f.loss },
+      { key: "fixed", label: "Custos fixos rateados", value: f.fixedPerUnit },
+      { key: "order", label: "Frete e taxa por pedido", value: f.perOrder },
+      { key: "tax", label: "Impostos", value: r(i.taxPct) },
+      { key: "payment", label: "Pagamento e parcelamento", value: r(i.paymentPct) + r(i.installmentPct) },
+      { key: "platform", label: "Plataforma", value: r(i.platformPct) },
+      { key: "marketing", label: "Marketing", value: r(i.marketingPct) },
+      { key: "returns", label: "Devoluções e trocas", value: r(i.returnsPct) },
+      { key: "discount", label: "Descontos e cupons", value: price * f.discount },
+      { key: "commission", label: "Comissão de afiliados", value: commission },
+      { key: "profit", label: "Lucro", value: profit },
+    ],
+  };
+}
+
+/** Um tecido testado para a mesma peça (os outros custos são os da peça). */
+export interface FabricOption {
+  fabricPaid: number;
+  fabricMeters: number;
+  fabricPerPiece: number;
+}
+
+/**
+ * Entradas da peça com o tecido no custo médio entre as opções. Como o preço é proporcional ao custo,
+ * o preço dessa média é igual à média dos preços de cada tecido.
+ */
+export function averageFabricInputs(shared: PricingInputs, fabrics: FabricOption[]): PricingInputs {
+  const avg = fabrics.length ? fabrics.reduce((sum, f) => sum + fabricCostPerPiece(f), 0) / fabrics.length : 0;
+  return { ...shared, fabricPaid: avg, fabricMeters: 1, fabricPerPiece: 1 };
+}

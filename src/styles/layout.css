@@ -25,8 +25,10 @@
   display: flex;
   align-items: center;
   height: 80px;
-  padding: 0 20px;
+  padding: 0 16px 0 20px;
   gap: 12px;
+  flex-shrink: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--sidebar-border) 60%, transparent);
 }
 
 .sidebar-logo--collapsed {
@@ -61,51 +63,99 @@
 
 .sidebar-toggle {
   margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
   background: none;
   border: none;
+  border-radius: 8px;
   color: var(--sidebar-text-muted);
   cursor: pointer;
-  padding: 4px;
   font-size: 12px;
-  transition: color 0.2s;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.sidebar-toggle:hover {
-  color: var(--sidebar-text);
+@media (hover: hover) {
+  .sidebar-toggle:hover {
+    color: var(--sidebar-text);
+    background: var(--sidebar-hover);
+  }
+}
+
+.sidebar-toggle:focus-visible {
+  outline: 2px solid var(--pink-dark);
+  outline-offset: 1px;
 }
 
 .sidebar-nav {
   flex: 1;
+  min-height: 0; /* deixa o meio rolar quando os itens não cabem */
   display: flex;
   flex-direction: column;
-  padding: 24px 12px 0;
-  gap: 4px;
+  padding: 12px 12px 12px;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  /* Esmaece as bordas da rolagem pra mostrar que tem mais item */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
 }
 
 .sidebar-bottom {
-  padding: 0 12px 24px;
+  padding: 10px 12px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  flex-shrink: 0;
+  border-top: 1px solid color-mix(in srgb, var(--sidebar-border) 60%, transparent);
 }
 
 .sidebar-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 10px;
   color: var(--sidebar-text-muted);
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   white-space: nowrap;
 }
 
-.sidebar-link:hover {
-  background: var(--sidebar-hover);
-  color: var(--sidebar-text);
+.sidebar-link:focus-visible {
+  outline: 2px solid var(--pink-dark);
+  outline-offset: -2px;
+}
+
+/* Barrinha de destaque do item ativo */
+.sidebar-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--pink-dark);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-link--active::before {
+  transform: translateY(-50%) scaleY(1);
+}
+
+/* Só em aparelho com mouse: no toque o :hover fica "grudado" no último item tocado */
+@media (hover: hover) {
+  .sidebar-link:hover {
+    background: var(--sidebar-hover);
+    color: var(--sidebar-text);
+  }
 }
 
 .sidebar-link--active {
@@ -114,9 +164,13 @@
   font-weight: 600;
 }
 
+.sidebar-link--active .sidebar-link-icon {
+  color: var(--pink-dark);
+}
+
 .sidebar-link--collapsed {
   justify-content: center;
-  padding: 12px;
+  padding: 10px;
 }
 
 .sidebar-link-icon {
@@ -130,18 +184,128 @@
   font-size: 14px;
 }
 
-.sidebar-section-header {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--sidebar-text-muted);
-  letter-spacing: 0.5px;
-  padding: 16px 16px 8px;
-  opacity: 0.8;
+/* ── Área administrativa: separação fixa (não abre/fecha) ── */
+.sidebar-area {
+  display: flex;
+  flex-direction: column;
+  padding-top: 10px;
 }
 
-.sidebar--collapsed .sidebar-section-header {
+.sidebar-area-divider {
+  height: 1px;
+  margin: 0 6px;
+  background: var(--sidebar-border);
+}
+
+.sidebar-area-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 6px 2px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--pink-dark);
+  background: color-mix(in srgb, var(--pink-dark) 10%, transparent);
+}
+
+.sidebar--collapsed .sidebar-area-divider {
+  margin: 4px 10px;
+}
+
+/* ── Grupos do menu (abrem e fecham) ── */
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 16px 14px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--sidebar-text-muted);
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.sidebar-section-toggle:disabled {
+  cursor: default;
+}
+
+.sidebar-section-toggle:focus-visible {
+  outline: 2px solid var(--pink-dark);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .sidebar-section-toggle:not(:disabled):hover {
+    opacity: 1;
+    color: var(--sidebar-text);
+  }
+}
+
+.sidebar-section-chevron {
+  font-size: 10px;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-section-toggle[aria-expanded="false"] .sidebar-section-chevron {
+  transform: rotate(-90deg);
+}
+
+.sidebar-section-toggle:disabled .sidebar-section-chevron {
+  opacity: 0;
+}
+
+/* Abre/fecha só com CSS: anima grid-template-rows (0fr → 1fr), sem medir altura em JS */
+.sidebar-section-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+
+.sidebar-section-body[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.sidebar-section-items {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-area + .sidebar-section > .sidebar-section-divider,
+.sidebar-section:first-child > .sidebar-section-divider {
   display: none;
+}
+
+.sidebar-section:first-child .sidebar-section-toggle {
+  padding-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-section-body,
+  .sidebar-section-chevron {
+    transition: none;
+  }
 }
 
 .sidebar-section-divider {
@@ -414,7 +578,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 10px;
   background: none;
   border: none;
@@ -422,19 +586,26 @@
   font-size: 14px;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
   white-space: nowrap;
   width: 100%;
 }
 
-.theme-toggle-btn:hover {
-  background: var(--sidebar-hover);
-  color: var(--sidebar-text);
+@media (hover: hover) {
+  .theme-toggle-btn:hover {
+    background: var(--sidebar-hover);
+    color: var(--sidebar-text);
+  }
+}
+
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--pink-dark);
+  outline-offset: -2px;
 }
 
 .theme-toggle-btn--collapsed {
   justify-content: center;
-  padding: 12px;
+  padding: 10px;
 }
 
 /* Floating Theme Toggle (Login / standalone) */

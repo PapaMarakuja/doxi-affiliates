@@ -9,5 +9,7 @@ export interface SidebarItem {
   required_role: SidebarRole;
   position: SidebarPosition;
   sort_order: number;
+  /** Grupo do menu (ex.: "Loja"); null = sem grupo. */
+  section: string | null;
   hidden: boolean;
 }

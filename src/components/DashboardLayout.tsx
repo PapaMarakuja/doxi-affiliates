@@ -25,6 +25,7 @@ const pageTitles: Record<string, string> = {
   '/gestao-pagamentos': 'Gestão de Pagamentos',
   '/notificacoes': 'Notificações',
   '/expedicao': 'Expedição',
+  '/calculadora': 'Calculadora de preços',
   '/suporte': 'Suporte',
   '/gerenciar-conquistas': 'Conquistas',
   '/brindes': 'Brindes',

@@ -12,5 +12,6 @@ export * from "./payout";
 export * from "./customer";
 export * from "./restockSubscription";
 export * from "./shipping";
+export * from "./pricing";
 export * from "./product";
 export * from "./withdrawal";

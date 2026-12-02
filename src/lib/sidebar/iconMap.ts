@@ -12,6 +12,7 @@ import {
   faTrophy,
   faBell,
   faBoxesPacking,
+  faCalculator,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
@@ -29,4 +30,5 @@ export const iconMap: Record<string, IconDefinition> = {
   faTrophy,
   faBell,
   faBoxesPacking,
+  faCalculator,
 };

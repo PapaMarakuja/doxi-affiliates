@@ -2,7 +2,7 @@ import { createSupabaseBrowserClient } from "@/src/lib/supabase/client";
 import type { SidebarItem, SidebarRole } from "@/src/types/sidebarItem";
 
 const CACHE_KEY = "doxi_sidebar_items";
-const CACHE_VERSION = 3; // bump when sidebar_items change so cached menus refresh
+const CACHE_VERSION = 6; // bump when sidebar_items change so cached menus refresh
 
 interface SidebarCache {
   version: number;
@@ -77,7 +77,7 @@ export async function fetchSidebarItems(role: SidebarRole): Promise<SidebarItem[
 
   const { data, error } = await supabase
     .from("sidebar_items")
-    .select("id, label, route, icon, required_role, position, sort_order")
+    .select("*")
     .eq("hidden", false)
     .order("sort_order", { ascending: true });
 
@@ -86,7 +86,7 @@ export async function fetchSidebarItems(role: SidebarRole): Promise<SidebarItem[
     return [];
   }
 
-  const items = data as SidebarItem[];
+  const items = (data as SidebarItem[]).map((item) => ({ ...item, section: item.section ?? null }));
   writeCache(role, items);
 
   return items;
