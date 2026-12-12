@@ -1,4 +1,5 @@
 import { createSupabaseServiceClient } from "@/src/lib/supabase/server";
+import { sizeOf } from "@/src/lib/utils";
 import type { Product } from "@/src/types/product";
 import type {
   RestockProductSummary,
@@ -76,7 +77,9 @@ export function groupRestockSubscriptions(
   }
 
   const sortedProducts = [...products.values()]
-    .map((p) => ({ ...p, variants: p.variants.sort((a, b) => compareSizes(a.variant_label, b.variant_label)) }))
+    .map((p) => ({ ...p, variants: p.variants.sort(
+        (a, b) => compareSizes(sizeOf(a.variant_label), sizeOf(b.variant_label)) || a.variant_label.localeCompare(b.variant_label, "pt-BR")
+      ) }))
     .sort((a, b) => b.pending - a.pending || b.total - a.total);
 
   return {
