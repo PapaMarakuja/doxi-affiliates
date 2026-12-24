@@ -356,6 +356,8 @@
 
 /* ── Segmented control ── */
 .segmented {
+  position: relative;
+  isolation: isolate; /* segura o z-index -1 do fundo deslizante */
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
@@ -364,6 +366,36 @@
   background: var(--hover);
   border: 1px solid var(--border);
   border-radius: var(--border-radius);
+}
+
+/* Fundo da opção ativa: useSlidingIndicator mede e grava --ind-*; só ele se move */
+.segmented::before,
+.sidebar-list::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  opacity: 0;
+  transform: translate(var(--ind-x, 0), var(--ind-y, 0));
+}
+
+.segmented::before {
+  border-radius: 9px;
+  background: var(--pink-dark);
+}
+
+.segmented[data-indicator]::before,
+.sidebar-list[data-indicator]::before,
+.sidebar-list[data-indicator]::after {
+  opacity: 1;
+}
+
+[data-indicator="slide"]::before,
+[data-indicator="slide"]::after {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .segmented-option {
@@ -380,7 +412,7 @@
   border: none;
   border-radius: 9px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: color 0.2s ease;
 }
 
 .segmented-option:hover:not(:disabled) {
@@ -389,8 +421,12 @@
 
 .segmented-option--active,
 .segmented-option--active:hover:not(:disabled) {
-  background: var(--pink-dark);
   color: #fff;
+}
+
+/* Antes de o JS medir (HTML do servidor), o próprio botão mostra o fundo */
+.segmented:not([data-indicator]) .segmented-option--active {
+  background: var(--pink-dark);
 }
 
 .segmented-option:disabled {
@@ -621,10 +657,21 @@
 
 /* ── Expandable row (accordion item) ── */
 .expand-row {
+  flex-shrink: 0;
   overflow: hidden;
+  scroll-margin: 12px;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
+}
+
+/* Na página o topo tem botões flutuantes: o título para abaixo deles */
+.dash-content .expand-row {
+  scroll-margin-top: 72px;
+}
+
+.modal-body .expand-row {
+  scroll-margin-top: 12px;
 }
 
 .expand-row-header {
@@ -646,11 +693,17 @@
 }
 
 .expand-row-body {
-  padding: 0 16px 14px;
+  padding: 12px 16px 14px;
   border-top: 1px solid var(--border);
 }
 
-/* Animated open/close: wrap the body in .expand-row-collapse > div */
+@media (max-width: 639px) {
+  .expand-row-body {
+    padding-inline: 12px;
+  }
+}
+
+/* Abre e fecha: use o componente ExpandRow */
 .expand-row-chevron {
   transition: transform 0.2s ease;
 }
@@ -662,7 +715,7 @@
 .expand-row-collapse {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.25s ease;
+  transition: grid-template-rows 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .expand-row-collapse[data-open="true"] {
@@ -672,13 +725,6 @@
 .expand-row-collapse > * {
   min-height: 0;
   overflow: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .expand-row-chevron,
-  .expand-row-collapse {
-    transition: none;
-  }
 }
 
 /* ── Form section heading (inside modals/forms) ── */
@@ -799,7 +845,7 @@
 }
 
 .dash-content .segmented {
-  height: var(--control-h);
+  min-height: var(--control-h);
 }
 
 .dash-content .segmented-option {

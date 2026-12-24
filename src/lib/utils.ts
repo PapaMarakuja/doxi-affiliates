@@ -165,7 +165,7 @@ export function scrollToElement(target: Element | null | undefined, options?: Sc
   if (!target) return;
   try {
     target.scrollIntoView({
-      behavior: options?.behavior ?? "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : (options?.behavior ?? "smooth"),
       block: options?.block ?? "start",
       inline: options?.inline ?? "nearest",
     });

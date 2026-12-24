@@ -314,7 +314,7 @@ export default function GerenciarConquistasPage() {
       </div>
 
       {activeTab === "definitions" && (
-        <>
+        <div className="view-enter flex flex-col gap-8">
           <Card className="p-5">
             <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] [&_.input-field-container]:mb-0">
               <Input
@@ -349,11 +349,11 @@ export default function GerenciarConquistasPage() {
           <Card>
             <Table data={filteredDefinitions} columns={defColumns} loading={loadingDefs} />
           </Card>
-        </>
+        </div>
       )}
 
       {activeTab === "affiliates" && (dashboardData || loadingDashboard) && (
-        <>
+        <div className="view-enter flex flex-col gap-8">
           <div className="metric-grid">
             {summaryCards.map((card) => (
               <MetricCard
@@ -386,7 +386,7 @@ export default function GerenciarConquistasPage() {
           <Card>
             <Table data={filteredAffiliates} columns={dashboardColumns} loading={loadingDashboard} />
           </Card>
-        </>
+        </div>
       )}
 
       <AchievementModal

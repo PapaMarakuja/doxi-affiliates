@@ -546,7 +546,7 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
   width: fit-content;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .benefits-inline-coupon:hover {
@@ -600,7 +600,7 @@
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   width: 100%;
   max-width: 450px;
 }
@@ -757,7 +757,7 @@
   border-radius: 12px;
   padding: 8px 8px 8px 16px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   gap: 12px;
 }
 
@@ -786,7 +786,7 @@
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .dash-link-copy-btn:hover {

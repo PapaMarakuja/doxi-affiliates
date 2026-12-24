@@ -30,7 +30,9 @@ export default function GestaoPagamentosPage() {
         </div>
       </div>
 
-      {tab === "requests" ? <WithdrawalsQueue /> : <PayoutsManagement />}
+      <div key={tab} className="view-enter">
+        {tab === "requests" ? <WithdrawalsQueue /> : <PayoutsManagement />}
+      </div>
     </div>
   );
 }

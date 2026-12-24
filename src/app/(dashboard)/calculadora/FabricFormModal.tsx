@@ -11,6 +11,7 @@ import { fieldText, toNumber } from "./drafts";
 import { UnitTag } from "./UnitTag";
 
 interface FabricFormModalProps {
+  isOpen: boolean;
   /** null = tecido novo. */
   fabric: PricingFabric | null;
   onClose: () => void;
@@ -18,7 +19,7 @@ interface FabricFormModalProps {
 }
 
 /** Cadastro de um tecido comprado. Monte só quando for abrir: os campos partem do `fabric`. */
-export function FabricFormModal({ fabric, onClose, onSaved }: FabricFormModalProps) {
+export function FabricFormModal({ isOpen, fabric, onClose, onSaved }: FabricFormModalProps) {
   const { addToast } = useToast();
   const [id] = useState(() => fabric?.id ?? crypto.randomUUID());
   const [name, setName] = useState(fabric?.name ?? "");
@@ -31,7 +32,7 @@ export function FabricFormModal({ fabric, onClose, onSaved }: FabricFormModalPro
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!complete || saving) return;
+    if (!complete || saving || !isOpen) return;
     setSaving(true);
     try {
       const body: SavePricingFabricBody = { id, name: name.trim(), paid: toNumber(paid), meters: toNumber(meters), width: toNumber(width) };
@@ -54,7 +55,7 @@ export function FabricFormModal({ fabric, onClose, onSaved }: FabricFormModalPro
 
   return (
     <Modal
-      isOpen
+      isOpen={isOpen}
       onClose={onClose}
       id="fabric-form"
       title={fabric ? "Editar tecido" : "Novo tecido"}

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
-  faChevronRight,
   faClone,
   faFloppyDisk,
   faPlus,
@@ -14,8 +13,11 @@ import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Card } from "@/src/components/ui/Card";
 import { Checkbox } from "@/src/components/ui/Checkbox";
+import { ExpandRow } from "@/src/components/ui/ExpandRow";
 import { FabricEstimateModal } from "@/src/components/ui/FabricEstimateModal";
 import { Input } from "@/src/components/ui/Input";
+import { MODAL_EXIT_MS } from "@/src/components/ui/Modal";
+import { usePresence } from "@/src/hooks/usePresence";
 import { formatCurrency, formatNumber } from "@/src/lib/utils";
 import type { PricingFabric } from "@/src/types/pricing";
 import { fieldText, PIECE_COSTS, pricePerMeter, STORE_COSTS, toNumber, type FabricLink, type FieldDef, type PieceDraft } from "./drafts";
@@ -65,6 +67,8 @@ export function PieceEditor({
   onNewFabric,
 }: PieceEditorProps) {
   const [estimatingId, setEstimatingId] = useState<string | null>(null);
+  const [estimateOpen, setEstimateOpen] = useState(false);
+  const { mounted: estimateMounted } = usePresence(estimateOpen, MODAL_EXIT_MS);
   const estimating = fabrics.find((f) => f.id === estimatingId);
   const named = piece.name.trim() !== "";
 
@@ -72,6 +76,11 @@ export function PieceEditor({
     onChange({ links: piece.links.map((l): FabricLink => (l.fabricId === fabricId ? { fabricId, meters } : l)) });
   const toggleFabric = (fabricId: string, checked: boolean) =>
     onChange({ links: checked ? [...piece.links, { fabricId, meters: "" }] : piece.links.filter((l) => l.fabricId !== fabricId) });
+
+  const openEstimate = (fabricId: string) => {
+    setEstimatingId(fabricId);
+    setEstimateOpen(true);
+  };
 
   const renderFields = (fields: FieldDef[]) => (
     <div className="grid gap-x-4 sm:grid-cols-2 [&_.input-field-container]:mb-3">
@@ -92,7 +101,7 @@ export function PieceEditor({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="view-enter flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="transparent" circle size="md" className="shrink-0" aria-label="Voltar para as roupas" onClick={onBack}>
@@ -168,7 +177,7 @@ export function PieceEditor({
                       }
                     />
                     {link && (
-                      <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto [&_.input-field-container]:mb-0">
+                      <div className="view-enter flex w-full flex-wrap items-center gap-3 sm:w-auto [&_.input-field-container]:mb-0">
                         <div className="w-32">
                           <Input
                             id={`calc-meters-${fabric.id}`}
@@ -180,7 +189,7 @@ export function PieceEditor({
                             suffix={<UnitTag unit="m" />}
                           />
                         </div>
-                        <Button variant="transparent" outline size="sm" className="w-auto" onClick={() => setEstimatingId(fabric.id)}>
+                        <Button variant="transparent" outline size="sm" className="w-auto" onClick={() => openEstimate(fabric.id)}>
                           Estimar
                         </Button>
                         <span className="min-w-20 text-right">
@@ -214,20 +223,21 @@ export function PieceEditor({
             {STORE_COSTS.map((group) => {
               const filled = group.fields.filter((f) => toNumber(piece.values[f.key]) > 0).length;
               return (
-                <details key={group.title} className="expand-row group">
-                  <summary className="expand-row-header list-none">
-                    <FontAwesomeIcon icon={group.icon} className="w-5 text-brand" />
-                    <span className="min-w-0 flex-1 text-sm font-semibold text-main">{group.title}</span>
-                    <span className="text-xs text-muted">
-                      {filled} de {group.fields.length}
-                    </span>
-                    <FontAwesomeIcon icon={faChevronRight} className="text-xs text-muted transition-transform group-open:rotate-90" />
-                  </summary>
-                  <div className="expand-row-body">
-                    <p className="py-3 text-xs text-muted">{group.hint}</p>
-                    {renderFields(group.fields)}
-                  </div>
-                </details>
+                <ExpandRow
+                  key={group.title}
+                  header={
+                    <>
+                      <FontAwesomeIcon icon={group.icon} className="w-5 text-brand" />
+                      <span className="min-w-0 flex-1 text-sm font-semibold text-main">{group.title}</span>
+                      <span className="text-xs text-muted">
+                        {filled} de {group.fields.length}
+                      </span>
+                    </>
+                  }
+                >
+                  <p className="pb-3 text-xs text-muted">{group.hint}</p>
+                  {renderFields(group.fields)}
+                </ExpandRow>
               );
             })}
           </section>
@@ -236,10 +246,10 @@ export function PieceEditor({
         <PricePanel piece={piece} fabrics={fabrics} onChange={onChange} />
       </div>
 
-      {estimating && (
+      {estimateMounted && estimating && (
         <FabricEstimateModal
-          isOpen
-          onClose={() => setEstimatingId(null)}
+          isOpen={estimateOpen}
+          onClose={() => setEstimateOpen(false)}
           pricePerMeter={pricePerMeter(estimating)}
           fabricWidth={estimating.width}
           onApply={(value) => setLink(estimating.id, fieldText(value))}

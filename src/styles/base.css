@@ -83,7 +83,6 @@ body {
   margin-bottom: 1rem;
 }
 
-
 .form-grid .input-field-container {
   margin-bottom: 0;
 }
@@ -142,7 +141,6 @@ body {
   }
 }
 
-
 .input-label-row {
   display: flex;
   justify-content: space-between;
@@ -183,7 +181,7 @@ body {
   font-family: inherit;
   color: var(--text-main);
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   color-scheme: light;
   /* Ensures native elements like calendar/number arrows match */
 }
@@ -496,7 +494,6 @@ body {
   color: var(--text-main) !important;
 }
 
-
 .login-forgot-link {
   color: var(--pink-dark);
   text-decoration: none;
@@ -525,7 +522,7 @@ body {
   background: transparent;
   cursor: pointer;
   position: relative;
-  transition: all 0.2s;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .dark .custom-checkbox {
@@ -583,7 +580,6 @@ body {
 .dark .login-logo-dark {
   display: block !important;
 }
-
 
 .input-field:disabled {
   cursor: not-allowed;
@@ -804,11 +800,40 @@ textarea.input-field {
   pointer-events: none;
 }
 
+/* Troca de aba ou de tela. Sem fill-mode: um transform que sobra prenderia os modais (position: fixed) aqui dentro */
+@keyframes viewEnter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.view-enter {
+  animation: viewEnter 0.2s ease-out;
+}
+
+/* Saída da página atual no clique do menu; dura o mesmo que PRESENCE_EXIT_MS */
+@keyframes viewLeave {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+
+.view-leave {
+  animation: viewLeave 0.15s ease-in forwards;
+  pointer-events: none;
+}
+
+/* Quem pede menos movimento no sistema: tudo troca na hora (1ms mantém os eventos de fim de transição) */
 @media (prefers-reduced-motion: reduce) {
-  .select-dropdown,
-  .dash-dropdown,
-  .select-dropdown.is-closing,
-  .dash-dropdown.is-closing {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  /* Carregando continua girando: parado pareceria travado */
+  .ui-button-spinner,
+  .cupons-filter-spinner,
+  .dash-sync-spinner {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
   }
 }

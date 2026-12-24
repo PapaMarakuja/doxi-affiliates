@@ -92,13 +92,11 @@
 .sidebar-nav {
   flex: 1;
   min-height: 0; /* deixa o meio rolar quando os itens não cabem */
-  display: flex;
-  flex-direction: column;
-  padding: 12px 12px 12px;
-  gap: 2px;
+  padding: 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-border) transparent;
   /* Esmaece as bordas da rolagem pra mostrar que tem mais item */
   mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
 }
@@ -132,34 +130,50 @@
   outline-offset: -2px;
 }
 
-/* Barrinha de destaque do item ativo */
-.sidebar-link::before {
+/* Seleção que desliza entre os itens: posição em --ind-* (useSlidingIndicator), base no kit.css */
+.sidebar-list {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Entre a lista principal e a do rodapé não dá pra deslizar: some em uma e aparece na outra */
+.sidebar-list::before,
+.sidebar-list::after {
+  transition: opacity 0.2s ease;
+}
+
+.sidebar-list::before {
+  border-radius: 10px;
+  background: var(--sidebar-active-bg);
+}
+
+/* Barrinha rosa: 18px no meio da altura do item */
+.sidebar-list::after {
   content: "";
   position: absolute;
+  z-index: -1;
+  top: 0;
   left: 0;
-  top: 50%;
   width: 3px;
   height: 18px;
   border-radius: 0 3px 3px 0;
   background: var(--pink-dark);
-  transform: translateY(-50%) scaleY(0);
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.sidebar-link--active::before {
-  transform: translateY(-50%) scaleY(1);
+  opacity: 0;
+  transform: translate(var(--ind-x, 0), calc(var(--ind-y, 0px) + (var(--ind-h, 0px) - 18px) / 2));
 }
 
 /* Só em aparelho com mouse: no toque o :hover fica "grudado" no último item tocado */
 @media (hover: hover) {
-  .sidebar-link:hover {
+  .sidebar-link:not(.sidebar-link--active):hover {
     background: var(--sidebar-hover);
     color: var(--sidebar-text);
   }
 }
 
 .sidebar-link--active {
-  background: var(--sidebar-active-bg);
   color: var(--sidebar-active-text);
   font-weight: 600;
 }
@@ -299,13 +313,6 @@
 
 .sidebar-section:first-child .sidebar-section-toggle {
   padding-top: 8px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-section-body,
-  .sidebar-section-chevron {
-    transition: none;
-  }
 }
 
 .sidebar-section-divider {
@@ -571,6 +578,14 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.4);
   z-index: 25;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+.sidebar-overlay[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
 }
 
 /* Theme toggle button */
@@ -627,7 +642,7 @@
   box-shadow: 0 4px 16px rgba(32, 68, 87, 0.08);
   color: var(--navy);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
 }
 
 .theme-toggle-floating:hover {

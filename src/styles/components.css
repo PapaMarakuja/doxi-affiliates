@@ -25,6 +25,12 @@
   }
 }
 
+@keyframes overlay-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes overlay-fade-out {
   from {
     opacity: 1;
@@ -207,6 +213,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
+  animation: overlay-fade-in 0.2s ease;
 }
 
 .modal-panel {
@@ -226,6 +233,7 @@
 
 .modal-panel--closing {
   animation: modal-fade-out 0.2s ease forwards;
+  pointer-events: none; /* o clique cai no fundo, que segura até a janela sair */
 }
 
 .modal--sm {

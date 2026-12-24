@@ -44,7 +44,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         clearTimeout(timer);
         timersRef.current.delete(id);
       }
-    }, 300);
+    }, 400); // mesma duração de `toast-exit` no CSS
   }, []);
 
   const addToast = useCallback(

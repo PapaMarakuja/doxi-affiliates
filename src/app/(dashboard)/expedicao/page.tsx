@@ -6,7 +6,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBoxOpen,
   faBoxesPacking,
-  faChevronRight,
   faRotateRight,
   faSearch,
   faShirt,
@@ -16,6 +15,7 @@ import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
+import { ExpandRow } from "@/src/components/ui/ExpandRow";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { MetricCard } from "@/src/components/ui/MetricCard";
 import { SegmentedControl, SegmentedOption } from "@/src/components/ui/SegmentedControl";
@@ -67,7 +67,6 @@ export default function ExpedicaoPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const { addToast } = useToast();
 
   const fetchData = useCallback(async () => {
@@ -96,15 +95,6 @@ export default function ExpedicaoPage() {
   }, [data, search, statusFilter]);
 
   const series = statusFilter === "all" ? ALL_SERIES : ALL_SERIES.filter((s) => s.key === statusFilter);
-
-  const toggleExpand = (productId: string) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(productId)) next.delete(productId);
-      else next.add(productId);
-      return next;
-    });
-  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -180,7 +170,6 @@ export default function ExpedicaoPage() {
         ) : (
           <div className="flex flex-col gap-2">
             {products.map((product) => {
-              const expanded = expandedIds.has(product.product_id);
               const sizes = product.sizes.filter((s) => countFor(s, statusFilter) > 0);
               const points = toSizePoints(
                 product.sizes.map((s) => ({ size: s.size, counts: { unpacked: s.unpacked, unfulfilled: s.unfulfilled } })),
@@ -189,84 +178,76 @@ export default function ExpedicaoPage() {
               );
 
               return (
-                <div key={product.product_id} className="expand-row">
-                  <button
-                    type="button"
-                    className="expand-row-header flex-wrap sm:flex-nowrap"
-                    onClick={() => toggleExpand(product.product_id)}
-                    aria-expanded={expanded}
-                  >
-                    <FontAwesomeIcon icon={faChevronRight} className="expand-row-chevron w-3 shrink-0 text-xs text-muted" />
-                    {product.image_url ? (
-                      <Image
-                        src={product.image_url}
-                        alt=""
-                        width={64}
-                        height={64}
-                        unoptimized
-                        className="size-12 shrink-0 rounded-lg border border-line object-cover sm:size-16"
-                      />
-                    ) : (
-                      <div className="icon-tile size-12 shrink-0 rounded-lg sm:size-16">
-                        <FontAwesomeIcon icon={faShirt} />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-bold text-main sm:truncate">{product.name}</p>
-                      <p className="text-[11px] text-muted">
-                        {formatNumber(product.orders)} {product.orders === 1 ? "pedido" : "pedidos"}
-                      </p>
-                      <SizeBadges className="hidden sm:flex" sizes={sizes} statusFilter={statusFilter} />
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] text-muted">Peças</p>
-                      <p className="text-xl font-extrabold text-brand">{formatNumber(countFor(product, statusFilter))}</p>
-                    </div>
-                    <SizeBadges className="basis-full sm:hidden" sizes={sizes} statusFilter={statusFilter} />
-                  </button>
-
-                  <div className="expand-row-collapse" data-open={expanded} inert={!expanded}>
-                    <div>
-                      <div className="expand-row-body px-3 pt-3 sm:px-4">
-                        {expanded && <SizeChart points={points} series={series} />}
-                        <div className="mini-table-wrap mt-3">
-                          <table className="mini-table">
-                            <thead>
-                              <tr>
-                                <th>Variante</th>
-                                <th className="num w-px whitespace-nowrap">
-                                  <span className="sm:hidden">Embalar</span>
-                                  <span className="hidden sm:inline">Por embalar</span>
-                                </th>
-                                <th className="num w-px whitespace-nowrap">
-                                  <span className="sm:hidden">Enviar</span>
-                                  <span className="hidden sm:inline">Por enviar</span>
-                                </th>
-                                <th className="num w-px whitespace-nowrap">Total</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {points
-                                .filter((p) => product.sizes.some((s) => s.size === p.size))
-                                .map((p) => {
-                                  const row = product.sizes.find((s) => s.size === p.size);
-                                  if (!row) return null;
-                                  return (
-                                    <tr key={row.size}>
-                                      <td className="font-semibold">{row.size}</td>
-                                      <td className="num font-bold text-warning">{row.unpacked}</td>
-                                      <td className="num font-bold text-info">{row.unfulfilled}</td>
-                                      <td className="num font-bold">{row.unpacked + row.unfulfilled}</td>
-                                    </tr>
-                                  );
-                                })}
-                            </tbody>
-                          </table>
+                <ExpandRow
+                  key={product.product_id}
+                  headerClassName="flex-wrap sm:flex-nowrap"
+                  header={
+                    <>
+                      {product.image_url ? (
+                        <Image
+                          src={product.image_url}
+                          alt=""
+                          width={64}
+                          height={64}
+                          unoptimized
+                          className="size-12 shrink-0 rounded-lg border border-line object-cover sm:size-16"
+                        />
+                      ) : (
+                        <div className="icon-tile size-12 shrink-0 rounded-lg sm:size-16">
+                          <FontAwesomeIcon icon={faShirt} />
                         </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-sm font-bold text-main sm:truncate">{product.name}</p>
+                        <p className="text-[11px] text-muted">
+                          {formatNumber(product.orders)} {product.orders === 1 ? "pedido" : "pedidos"}
+                        </p>
+                        <SizeBadges className="hidden sm:flex" sizes={sizes} statusFilter={statusFilter} />
                       </div>
-                    </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] text-muted">Peças</p>
+                        <p className="text-xl font-extrabold text-brand">{formatNumber(countFor(product, statusFilter))}</p>
+                      </div>
+                      <SizeBadges className="basis-full sm:hidden" sizes={sizes} statusFilter={statusFilter} />
+                    </>
+                  }
+                >
+                  <SizeChart points={points} series={series} />
+                  <div className="mini-table-wrap mt-3">
+                    <table className="mini-table">
+                      <thead>
+                        <tr>
+                          <th>Variante</th>
+                          <th className="num w-px whitespace-nowrap">
+                            <span className="sm:hidden">Embalar</span>
+                            <span className="hidden sm:inline">Por embalar</span>
+                          </th>
+                          <th className="num w-px whitespace-nowrap">
+                            <span className="sm:hidden">Enviar</span>
+                            <span className="hidden sm:inline">Por enviar</span>
+                          </th>
+                          <th className="num w-px whitespace-nowrap">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {points
+                          .filter((p) => product.sizes.some((s) => s.size === p.size))
+                          .map((p) => {
+                            const row = product.sizes.find((s) => s.size === p.size);
+                            if (!row) return null;
+                            return (
+                              <tr key={row.size}>
+                                <td className="font-semibold">{row.size}</td>
+                                <td className="num font-bold text-warning">{row.unpacked}</td>
+                                <td className="num font-bold text-info">{row.unfulfilled}</td>
+                                <td className="num font-bold">{row.unpacked + row.unfulfilled}</td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
+                </ExpandRow>
               );
             })}
           </div>

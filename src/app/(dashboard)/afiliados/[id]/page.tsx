@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useNavigation } from '@/src/contexts/NavigationContext';
 import { Card } from '@/src/components/ui/Card';
 import { Input } from '@/src/components/ui/Input';
 import { Button } from '@/src/components/ui/Button';
@@ -43,6 +44,7 @@ const PAYOUT_OPTIONS: SegmentedOption<PayoutMethod>[] = [
 export default function AfiliadoEditPage() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
+  const { navigate } = useNavigation();
   const isNew = id === 'novo';
   const { addToast } = useToast();
 
@@ -228,7 +230,7 @@ export default function AfiliadoEditPage() {
       }
 
       if (redirectAfterCreate) {
-        router.push('/afiliados');
+        navigate('/afiliados');
       }
     } catch (error) {
       console.error(error);
@@ -251,7 +253,7 @@ export default function AfiliadoEditPage() {
     });
 
     if (confirmed) {
-      router.push('/afiliados');
+      navigate('/afiliados');
     }
   };
 

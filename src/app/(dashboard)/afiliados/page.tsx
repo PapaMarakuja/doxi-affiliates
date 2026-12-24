@@ -9,12 +9,12 @@ import { Table, Column } from "@/src/components/ui/Table";
 import type { AffiliateWithCoupons } from "@/src/types";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPen, faPlus, faSearch, faKey, faTrash, faTag } from "@fortawesome/free-solid-svg-icons";
-import { useRouter } from "next/navigation";
+import { useNavigation } from "@/src/contexts/NavigationContext";
 import { useToast } from "@/src/contexts/ToastContext";
 import { useConfirmDialog } from "@/src/contexts/ConfirmDialogContext";
 
 export default function AfiliadosPage() {
-  const router = useRouter();
+  const { navigate } = useNavigation();
   const [data, setData] = useState<AffiliateWithCoupons[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loadingList, setLoadingList] = useState(false);
@@ -167,7 +167,7 @@ export default function AfiliadosPage() {
       style: { width: "1%" },
       render: (item) => (
         <RowActions>
-          <ActionButton icon={faPen} tone="info" label="Editar afiliado" onClick={() => router.push(`/afiliados/${item.id}`)} />
+          <ActionButton icon={faPen} tone="info" label="Editar afiliado" onClick={() => navigate(`/afiliados/${item.id}`)} />
           <ActionButton icon={faTrash} tone="danger" label="Excluir afiliado" onClick={() => handleDelete(item)} />
         </RowActions>
       )
@@ -183,7 +183,7 @@ export default function AfiliadosPage() {
         </div>
         <Button
           className="w-auto gap-2 px-6"
-          onClick={() => router.push("/afiliados/novo")}
+          onClick={() => navigate("/afiliados/novo")}
         >
           <FontAwesomeIcon icon={faPlus} />
           Novo Afiliado

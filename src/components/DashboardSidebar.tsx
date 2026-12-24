@@ -2,10 +2,11 @@
 
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAnglesLeft, faAnglesRight, faChevronDown, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import ThemeToggle from "./ThemeToggle";
+import { useSlidingIndicator } from "@/src/hooks/useSlidingIndicator";
+import { useNavigation } from "@/src/contexts/NavigationContext";
 import { useSidebarMenu } from "@/src/contexts/SidebarMenuContext";
 import { iconMap } from "@/src/lib/sidebar/iconMap";
 import type { SidebarItem } from "@/src/types/sidebarItem";
@@ -32,6 +33,7 @@ function NavItem({
   isActive: boolean;
   onMobileClose: () => void;
 }) {
+  const { navigate } = useNavigation();
   const icon = iconMap[item.icon];
 
   // Silently skip items whose icon string is not in the map to avoid crashes.
@@ -42,6 +44,10 @@ function NavItem({
       key={item.id}
       href={item.route}
       onClick={onMobileClose}
+      onNavigate={(event) => {
+        event.preventDefault();
+        navigate(item.route);
+      }}
       aria-current={isActive ? "page" : undefined}
       title={collapsed ? item.label : undefined}
       aria-label={collapsed ? item.label : undefined}
@@ -56,6 +62,7 @@ function NavItem({
   );
 }
 
+const ACTIVE_LINK = '[aria-current="page"]';
 const CLOSED_SECTIONS_KEY = "doxi_sidebar_closed_sections";
 const MOBILE_QUERY = "(max-width: 768px)"; // mesmo corte do layout.css
 
@@ -145,11 +152,15 @@ export default function DashboardSidebar({
   const isMobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches, () => false);
   const collapsed = collapsedSetting && !isMobile;
   const { topItems, bottomItems, isLoading } = useSidebarMenu();
-  const pathname = usePathname();
+  const { activePath } = useNavigation();
+
+  const indicatorKey = isLoading ? "" : activePath;
+  const topListRef = useSlidingIndicator<HTMLDivElement>(indicatorKey, ACTIVE_LINK);
+  const bottomListRef = useSlidingIndicator<HTMLDivElement>(indicatorKey, ACTIVE_LINK);
 
   const isActive = (route: string) => {
-    if (route === "/dashboard") return pathname === "/dashboard";
-    return pathname.startsWith(route);
+    if (route === "/dashboard") return activePath === "/dashboard";
+    return activePath.startsWith(route);
   };
 
   // Grupos fechados ficam salvos no navegador. Ler no primeiro render é seguro: no servidor o menu ainda é esqueleto.
@@ -218,9 +229,7 @@ export default function DashboardSidebar({
 
   return (
     <>
-      {mobileOpen && (
-        <div className="sidebar-overlay" onClick={onMobileClose} />
-      )}
+      <div className="sidebar-overlay" data-open={mobileOpen} onClick={onMobileClose} />
       <aside
         className={`sidebar ${collapsed ? "sidebar--collapsed" : "sidebar--expanded"} ${mobileOpen ? "sidebar--mobile-open" : ""
           }`}
@@ -250,22 +259,26 @@ export default function DashboardSidebar({
 
         {/* Top navigation items */}
         <nav className="sidebar-nav">
-          {isLoading
-            ? // Skeleton placeholders while items load
-            Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton
-                key={i}
-                height="44px"
-                borderRadius="10px"
-                className="mb-1"
-              />
-            ))
-            : renderGroupedItems(topItems)}
+          <div ref={topListRef} className="sidebar-list">
+            {isLoading
+              ? // Skeleton placeholders while items load
+              Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton
+                  key={i}
+                  height="44px"
+                  borderRadius="10px"
+                  className="mb-1"
+                />
+              ))
+              : renderGroupedItems(topItems)}
+          </div>
         </nav>
 
         {/* Bottom navigation items */}
         <nav className="sidebar-bottom">
-          {!isLoading && renderGroupedItems(bottomItems)}
+          <div ref={bottomListRef} className="sidebar-list">
+            {!isLoading && renderGroupedItems(bottomItems)}
+          </div>
           <ThemeToggle collapsed={collapsed} />
         </nav>
       </aside>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useNavigation } from '@/src/contexts/NavigationContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUserCheck, faReceipt, faPercent, faHandHoldingDollar, faRankingStar, faBed } from '@fortawesome/free-solid-svg-icons';
 import { MetricCard } from '@/src/components/ui/MetricCard';
@@ -20,6 +21,7 @@ const RANK_OPTIONS: { value: RankBy; label: string }[] = [
 ];
 
 export function AdminOverview() {
+  const { navigate } = useNavigation();
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [rankBy, setRankBy] = useState<RankBy>('commission');
@@ -118,7 +120,7 @@ export function AdminOverview() {
                   <span className='rank-position'>{index + 1}</span>
                   <div className='min-w-0 flex-1'>
                     <div className='flex items-baseline justify-between gap-3'>
-                      <Link href={`/afiliados/${a.id}`} className='truncate font-semibold text-main hover:text-brand'>{a.name}</Link>
+                      <Link href={`/afiliados/${a.id}`} onNavigate={(e) => { e.preventDefault(); navigate(`/afiliados/${a.id}`); }} className='truncate font-semibold text-main hover:text-brand'>{a.name}</Link>
                       <span className='shrink-0 font-bold text-main'>
                         {rankBy === 'commission' ? formatCurrency(a.commission) : `${formatNumber(a.sales)} venda${a.sales === 1 ? '' : 's'}`}
                       </span>
@@ -156,7 +158,7 @@ export function AdminOverview() {
             <ul className='ops-list'>
               {data.inactiveAffiliates.map((a) => (
                 <li key={a.id} className='ops-row'>
-                  <Link href={`/afiliados/${a.id}`} className='truncate font-semibold text-main hover:text-brand'>{a.name}</Link>
+                  <Link href={`/afiliados/${a.id}`} onNavigate={(e) => { e.preventDefault(); navigate(`/afiliados/${a.id}`); }} className='truncate font-semibold text-main hover:text-brand'>{a.name}</Link>
                   <span className='shrink-0 text-muted'>
                     {a.lastSaleAt ? (
                       <>

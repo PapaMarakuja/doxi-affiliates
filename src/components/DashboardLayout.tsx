@@ -15,6 +15,8 @@ import { Modal } from '@/src/components/ui/Modal';
 import { Button } from '@/src/components/ui/Button';
 import { ProfileModal } from '@/src/components/ui/ProfileModal';
 import { UserProvider } from '@/src/contexts/UserContext';
+import { NavigationProvider } from '@/src/contexts/NavigationContext';
+import { PageTransition } from './PageTransition';
 
 const POST_LOGIN_FLAG = 'doxi-post-login';
 
@@ -119,7 +121,7 @@ export default function DashboardLayout({ children, user, profile, affiliate }: 
       <ConfirmDialogProvider>
         <UserProvider user={user} profile={profile}>
           <SidebarMenuProvider role={displayProfile.role}>
-            <div>
+            <NavigationProvider>
               <DashboardSidebar
                 collapsed={collapsed}
                 onToggle={() => setCollapsed(!collapsed)}
@@ -136,9 +138,11 @@ export default function DashboardLayout({ children, user, profile, affiliate }: 
               <main
                 className={`dash-main ${collapsed ? 'dash-main--collapsed' : 'dash-main--expanded'}`}
               >
-                <div className='dash-content'>{children}</div>
+                <div className='dash-content'>
+                  <PageTransition>{children}</PageTransition>
+                </div>
               </main>
-            </div>
+            </NavigationProvider>
             <ProfileModal
               isOpen={profileModalOpen}
               onClose={handleCloseProfileModal}

@@ -7,7 +7,6 @@ import {
   faBell,
   faArrowUpRightFromSquare,
   faBoxOpen,
-  faChevronRight,
   faEnvelopeCircleCheck,
   faSearch,
   faHashtag,
@@ -16,6 +15,7 @@ import {
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Badge } from "@/src/components/ui/Badge";
+import { ExpandRow } from "@/src/components/ui/ExpandRow";
 import { Skeleton } from "@/src/components/ui/Skeleton";
 import { RestockSizeChart } from "@/src/components/dashboard/RestockSizeChart";
 import { MetricCard } from "@/src/components/ui/MetricCard";
@@ -56,7 +56,6 @@ export default function NotificacoesPage() {
   const [searchName, setSearchName] = useState("");
   const [searchId, setSearchId] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
-  const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const { addToast } = useToast();
 
   const fetchData = useCallback(async () => {
@@ -93,15 +92,6 @@ export default function NotificacoesPage() {
 
   const waitingProducts =
     data?.products.filter((p) => p.pending > 0).length ?? 0;
-
-  const toggleExpand = (productId: number) => {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(productId)) next.delete(productId);
-      else next.add(productId);
-      return next;
-    });
-  };
 
   return (
     <div className="flex flex-col gap-8">
@@ -183,148 +173,131 @@ export default function NotificacoesPage() {
         ) : (
           <div className="flex flex-col gap-2">
             {products.map((product) => {
-              const expanded = expandedIds.has(product.product_id);
               const variants = product.variants.filter(
                 (v) => countFor(v, statusFilter) > 0,
               );
 
               return (
-                <div key={product.product_id} className="expand-row">
-                  <button
-                    type="button"
-                    className="expand-row-header"
-                    onClick={() => toggleExpand(product.product_id)}
-                    aria-expanded={expanded}
-                  >
-                    <FontAwesomeIcon
-                      icon={faChevronRight}
-                      className="expand-row-chevron w-3 shrink-0 text-xs text-muted"
-                    />
-                    {product.image_url ? (
-                      <Image
-                        src={product.image_url}
-                        alt=""
-                        width={64}
-                        height={64}
-                        unoptimized
-                        className="size-12 shrink-0 rounded-lg border border-line object-cover sm:size-16"
-                      />
-                    ) : (
-                      <div className="icon-tile size-12 shrink-0 rounded-lg sm:size-16">
-                        <FontAwesomeIcon icon={faShirt} />
-                      </div>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-main">
-                        {product.name ?? `Produto #${product.product_id}`}
-                      </p>
-                      {product.name && (
-                        <p className="font-mono text-[11px] text-muted">
-                          #{product.product_id}
-                        </p>
+                <ExpandRow
+                  key={product.product_id}
+                  header={
+                    <>
+                      {product.image_url ? (
+                        <Image
+                          src={product.image_url}
+                          alt=""
+                          width={64}
+                          height={64}
+                          unoptimized
+                          className="size-12 shrink-0 rounded-lg border border-line object-cover sm:size-16"
+                        />
+                      ) : (
+                        <div className="icon-tile size-12 shrink-0 rounded-lg sm:size-16">
+                          <FontAwesomeIcon icon={faShirt} />
+                        </div>
                       )}
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {variants.map((v) => (
-                          <Badge
-                            key={v.variant_id}
-                            tone="brand"
-                            className="text-[11px]"
-                          >
-                            {v.variant_label} · {countFor(v, statusFilter)}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] text-muted">Peças</p>
-                      <p className="text-xl font-extrabold text-brand">
-                        {countFor(product, statusFilter)}
-                      </p>
-                    </div>
-                  </button>
-
-                  <div
-                    className="expand-row-collapse"
-                    data-open={expanded}
-                    inert={!expanded}
-                  >
-                    <div>
-                      <div className="expand-row-body pt-3">
-                        {expanded && <RestockSizeChart variants={product.variants} grade={product.grade} />}
-                        <div className="mini-table-wrap mt-3">
-                          <table className="mini-table">
-                            <thead>
-                              <tr>
-                                <th>Tamanho</th>
-                                <th>ID da variante</th>
-                                <th className="num">Aguardando</th>
-                                <th className="num">Avisadas</th>
-                                <th className="num">Peças</th>
-                                <th>Último aviso</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {product.variants.map((v) => (
-                                <tr key={v.variant_id}>
-                                  <td className="font-semibold">
-                                    {v.variant_label}
-                                  </td>
-                                  <td className="font-mono text-xs text-muted">
-                                    {v.variant_id}
-                                  </td>
-                                  <td className="num font-bold text-warning">
-                                    {v.pending}
-                                  </td>
-                                  <td className="num font-bold text-success">
-                                    {v.notified}
-                                  </td>
-                                  <td className="num font-bold">{v.total}</td>
-                                  <td className="whitespace-nowrap text-xs">
-                                    {v.last_notified_at && v.first_notified_at ? (
-                                      <>
-                                        <span className="font-semibold text-main">
-                                          {formatDate(v.last_notified_at)}
-                                        </span>
-                                        <span className="block text-muted">
-                                          sai em{" "}
-                                          {formatDate(
-                                            addDays(v.first_notified_at, RESTOCK_NOTIFIED_RETENTION_DAYS),
-                                          )}
-                                        </span>
-                                      </>
-                                    ) : (
-                                      <span className="text-muted">Aguardando</span>
-                                    )}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                          <span>
-                            Última inscrição:{" "}
-                            {formatDate(product.last_subscribed_at, true)}
-                          </span>
-                          {product.url && (
-                            <a
-                              href={product.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-main">
+                          {product.name ?? `Produto #${product.product_id}`}
+                        </p>
+                        {product.name && (
+                          <p className="font-mono text-[11px] text-muted">
+                            #{product.product_id}
+                          </p>
+                        )}
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {variants.map((v) => (
+                            <Badge
+                              key={v.variant_id}
+                              tone="brand"
+                              className="text-[11px]"
                             >
-                              Ver na loja
-                              <FontAwesomeIcon
-                                icon={faArrowUpRightFromSquare}
-                                className="text-[10px]"
-                              />
-                            </a>
-                          )}
+                              {v.variant_label} · {countFor(v, statusFilter)}
+                            </Badge>
+                          ))}
                         </div>
                       </div>
-                    </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] text-muted">Peças</p>
+                        <p className="text-xl font-extrabold text-brand">
+                          {countFor(product, statusFilter)}
+                        </p>
+                      </div>
+                    </>
+                  }
+                >
+                  <RestockSizeChart variants={product.variants} grade={product.grade} />
+                  <div className="mini-table-wrap mt-3">
+                    <table className="mini-table">
+                      <thead>
+                        <tr>
+                          <th>Tamanho</th>
+                          <th>ID da variante</th>
+                          <th className="num">Aguardando</th>
+                          <th className="num">Avisadas</th>
+                          <th className="num">Peças</th>
+                          <th>Último aviso</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {product.variants.map((v) => (
+                          <tr key={v.variant_id}>
+                            <td className="font-semibold">
+                              {v.variant_label}
+                            </td>
+                            <td className="font-mono text-xs text-muted">
+                              {v.variant_id}
+                            </td>
+                            <td className="num font-bold text-warning">
+                              {v.pending}
+                            </td>
+                            <td className="num font-bold text-success">
+                              {v.notified}
+                            </td>
+                            <td className="num font-bold">{v.total}</td>
+                            <td className="whitespace-nowrap text-xs">
+                              {v.last_notified_at && v.first_notified_at ? (
+                                <>
+                                  <span className="font-semibold text-main">
+                                    {formatDate(v.last_notified_at)}
+                                  </span>
+                                  <span className="block text-muted">
+                                    sai em{" "}
+                                    {formatDate(
+                                      addDays(v.first_notified_at, RESTOCK_NOTIFIED_RETENTION_DAYS),
+                                    )}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-muted">Aguardando</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span>
+                      Última inscrição:{" "}
+                      {formatDate(product.last_subscribed_at, true)}
+                    </span>
+                    {product.url && (
+                      <a
+                        href={product.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
+                      >
+                        Ver na loja
+                        <FontAwesomeIcon
+                          icon={faArrowUpRightFromSquare}
+                          className="text-[10px]"
+                        />
+                      </a>
+                    )}
+                  </div>
+                </ExpandRow>
               );
             })}
           </div>

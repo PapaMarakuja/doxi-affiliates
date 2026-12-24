@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faScroll, faShirt, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "@/src/components/ui/Button";
+import { MODAL_EXIT_MS } from "@/src/components/ui/Modal";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
 import { Skeleton } from "@/src/components/ui/Skeleton";
+import { usePresence } from "@/src/hooks/usePresence";
 import { useToast } from "@/src/contexts/ToastContext";
 import { useConfirmDialog } from "@/src/contexts/ConfirmDialogContext";
 import type { PricingFabric, PricingPieceWithFabrics } from "@/src/types/pricing";
@@ -15,8 +18,7 @@ import { FabricFormModal } from "./FabricFormModal";
 import { FabricLibrary } from "./FabricLibrary";
 import { PieceEditor } from "./PieceEditor";
 import { PieceList } from "./PieceList";
-
-type Tab = "pieces" | "fabrics";
+import { CALC_PATHS, parseCalcPath, piecePath, type CalcTab } from "./paths";
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
@@ -27,13 +29,19 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 
 const byName = (a: PricingFabric, b: PricingFabric) => a.name.localeCompare(b.name, "pt-BR");
 
-export default function CalculadoraPage() {
-  const [tab, setTab] = useState<Tab>("pieces");
+/** Muda a URL sem ir ao servidor (o Next sincroniza o usePathname): a troca é na hora e o voltar funciona. */
+function goTo(path: string) {
+  window.history.pushState(null, "", path);
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+export function Calculadora() {
+  const { tab, pieceId } = parseCalcPath(usePathname());
   const [pieces, setPieces] = useState<PieceDraft[]>([]);
   const [fabrics, setFabrics] = useState<PricingFabric[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
-  /** undefined = fechado; null = tecido novo. */
-  const [editingFabric, setEditingFabric] = useState<PricingFabric | null | undefined>(undefined);
+  /** fabric null = tecido novo. */
+  const [fabricModal, setFabricModal] = useState<{ open: boolean; fabric: PricingFabric | null }>({ open: false, fabric: null });
+  const { mounted: fabricModalMounted } = usePresence(fabricModal.open, MODAL_EXIT_MS);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -41,7 +49,7 @@ export default function CalculadoraPage() {
   const { addToast } = useToast();
   const confirm = useConfirmDialog();
 
-  const piece = pieces.find((p) => p.id === openId);
+  const piece = pieces.find((p) => p.id === pieceId);
   const isDirty = (p: PieceDraft) => savedSnapshots[p.id] !== snapshot(p);
 
   useEffect(() => {
@@ -57,6 +65,9 @@ export default function CalculadoraPage() {
         setPieces(loaded);
         setFabrics(library.sort(byName));
         setSavedSnapshots(Object.fromEntries(loaded.map((p) => [p.id, snapshot(p)])));
+        // Link de roupa excluída ou nunca salva: fica na lista
+        const { pieceId: linkedId } = parseCalcPath(window.location.pathname);
+        if (linkedId && !loaded.some((p) => p.id === linkedId)) window.history.replaceState(null, "", CALC_PATHS.roupas);
       } catch (err) {
         if (!cancelled) setLoadError(getErrorMessage(err, "Erro ao carregar a calculadora"));
       } finally {
@@ -68,9 +79,11 @@ export default function CalculadoraPage() {
     };
   }, []);
 
+  const openFabricModal = (fabric: PricingFabric | null) => setFabricModal({ open: true, fabric });
+
   const addPiece = (created: PieceDraft) => {
     setPieces((prev) => [...prev, created]);
-    setOpenId(created.id);
+    goTo(piecePath(created.id));
   };
   const updatePiece = (id: string, patch: Partial<PieceDraft>) =>
     setPieces((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
@@ -110,13 +123,13 @@ export default function CalculadoraPage() {
       }
     }
     setPieces((prev) => prev.filter((p) => p.id !== target.id));
-    setOpenId(null);
+    window.history.replaceState(null, "", CALC_PATHS.roupas);
   };
 
   const onFabricSaved = (saved: PricingFabric) => {
     setFabrics((prev) => [...prev.filter((f) => f.id !== saved.id), saved].sort(byName));
     // Cadastrado de dentro de uma roupa: já entra marcado nela
-    if (piece && !editingFabric) updatePiece(piece.id, { links: [...piece.links, { fabricId: saved.id, meters: "" }] });
+    if (piece && !fabricModal.fabric) updatePiece(piece.id, { links: [...piece.links, { fabricId: saved.id, meters: "" }] });
   };
 
   const deleteFabric = async (fabric: PricingFabric) => {
@@ -166,14 +179,14 @@ export default function CalculadoraPage() {
           dirty={isDirty(piece)}
           saving={saving}
           onChange={(patch) => updatePiece(piece.id, patch)}
-          onBack={() => setOpenId(null)}
+          onBack={() => goTo(CALC_PATHS.roupas)}
           onSave={() => savePiece(piece)}
           onDuplicate={() => addPiece({ ...piece, id: crypto.randomUUID(), name: `${piece.name.trim() || "Roupa"} (cópia)`, testPrice: "" })}
           onDelete={() => deletePiece(piece)}
-          onNewFabric={() => setEditingFabric(null)}
+          onNewFabric={() => openFabricModal(null)}
         />
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="view-enter flex flex-col gap-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="page-title">Calculadora de preços</h2>
@@ -182,31 +195,38 @@ export default function CalculadoraPage() {
             <Button
               size="sm"
               className="w-auto"
-              onClick={() => (tab === "pieces" ? addPiece(newPiece(pieces.at(-1))) : setEditingFabric(null))}
+              onClick={() => (tab === "roupas" ? addPiece(newPiece(pieces.at(-1))) : openFabricModal(null))}
             >
               <FontAwesomeIcon icon={faPlus} />
-              {tab === "pieces" ? "Nova roupa" : "Novo tecido"}
+              {tab === "roupas" ? "Nova roupa" : "Novo tecido"}
             </Button>
           </div>
           <div className="w-full sm:max-w-sm">
-            <SegmentedControl<Tab>
+            <SegmentedControl<CalcTab>
               options={[
-                { value: "pieces", label: `Roupas (${pieces.length})`, icon: faShirt },
-                { value: "fabrics", label: `Tecidos (${fabrics.length})`, icon: faScroll },
+                { value: "roupas", label: `Roupas (${pieces.length})`, icon: faShirt },
+                { value: "tecidos", label: `Tecidos (${fabrics.length})`, icon: faScroll },
               ]}
               value={tab}
-              onChange={setTab}
+              onChange={(next) => goTo(CALC_PATHS[next])}
             />
           </div>
-          {tab === "pieces" ? (
-            <PieceList pieces={pieces} fabrics={fabrics} isDirty={isDirty} onOpen={setOpenId} />
-          ) : (
-            <FabricLibrary fabrics={fabrics} pieces={pieces} onEdit={setEditingFabric} onDelete={deleteFabric} onOpenPiece={setOpenId} />
-          )}
+          <div key={tab} className="view-enter">
+            {tab === "roupas" ? (
+              <PieceList pieces={pieces} fabrics={fabrics} isDirty={isDirty} onOpen={(id) => goTo(piecePath(id))} />
+            ) : (
+              <FabricLibrary fabrics={fabrics} pieces={pieces} onEdit={openFabricModal} onDelete={deleteFabric} onOpenPiece={(id) => goTo(piecePath(id))} />
+            )}
+          </div>
         </div>
       )}
-      {editingFabric !== undefined && (
-        <FabricFormModal fabric={editingFabric} onClose={() => setEditingFabric(undefined)} onSaved={onFabricSaved} />
+      {fabricModalMounted && (
+        <FabricFormModal
+          isOpen={fabricModal.open}
+          fabric={fabricModal.fabric}
+          onClose={() => setFabricModal((prev) => ({ ...prev, open: false }))}
+          onSaved={onFabricSaved}
+        />
       )}
     </>
   );
