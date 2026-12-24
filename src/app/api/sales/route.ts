@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { calculateOrderCommission, getAffiliateDataStartDate, getOrderItemName, isCommissionReleased } from "@/src/lib/utils";
 import type { OrderWithItems } from "@/src/types/orders";
 import { selectAll } from "@/src/lib/supabase/selectAll";
+import { CashbackRepository } from "@/src/repositories/cashback.repository";
 
 export async function GET(request: Request) {
   const { data: affiliate, error: authError } = await getAuthenticatedAffiliate();
@@ -68,6 +69,7 @@ export async function GET(request: Request) {
       throw new Error(ordersError);
     }
 
+    const cashback = await new CashbackRepository().getByOrders((ordersData || []).map((o) => o.external_order_id));
     const rate = affiliate.commission_rate ?? 0;
     const now = new Date();
 
@@ -98,6 +100,8 @@ export async function GET(request: Request) {
         commission: isCancelledUnpaid || o.financial_status === "refunded" ? 0 : parseFloat(commission.toFixed(2)),
         status: isCancelledUnpaid ? "voided" : o.financial_status,
         isLiberated,
+        // Só o usado: o que o cliente ganhou ou avaliou fica entre ele e a loja
+        cashbackUsed: cashback.get(String(o.external_order_id))?.used ?? 0,
         items: (o.order_items || []).map((item) => ({
           product_name: getOrderItemName(item),
           quantity: item.quantity,

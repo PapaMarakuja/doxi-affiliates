@@ -5,6 +5,8 @@ import type { OrderWithItems } from "@/src/types/orders";
 
 import { NextRequest } from "next/server";
 import { selectAll } from "@/src/lib/supabase/selectAll";
+import { CashbackRepository } from "@/src/repositories/cashback.repository";
+import { NO_CASHBACK } from "@/src/lib/cashback";
 
 export async function GET(
   request: NextRequest,
@@ -74,6 +76,8 @@ export async function GET(
 
     if (error) throw new Error(error);
 
+    const cashback = await new CashbackRepository().getByOrders((orders || []).map((o) => o.external_order_id));
+
     // Without generated DB types, supabase-js types the many-to-one `products` embed as an array (it is an object at runtime).
     const result = ((orders || []) as unknown as OrderWithItems[]).map((o) => {
       // Uses the centralized util function — BCC = total_amount - shipping_cost
@@ -97,6 +101,7 @@ export async function GET(
         total_discounts: o.total_discounts,
         shipping_cost: o.shipping_cost,
         coupon_code: o.coupon_code,
+        cashback: cashback.get(String(o.external_order_id)) ?? NO_CASHBACK,
         bcc,
         commission: parseFloat(commission.toFixed(2)),
         items: items.map((item) => {

@@ -113,7 +113,7 @@ export function AffiliateBenefitsModal({ isOpen, onClose }: AffiliateBenefitsMod
                     <FontAwesomeIcon icon={faCalculator} /> Como calculamos sua comissão?
                   </h4>
                   <p className="benefits-calc-text">
-                    O cálculo é feito sobre o valor dos produtos, descontando cupons e frete:
+                    O cálculo é feito sobre o valor dos produtos, descontando cupons, cashback usado pelo cliente e frete:
                   </p>
                   <div className="benefits-formula">
                     <code>(Valor Total - Descontos - Frete) × {affiliate.commission_rate}%</code>

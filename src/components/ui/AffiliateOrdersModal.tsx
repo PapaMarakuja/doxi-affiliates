@@ -12,8 +12,10 @@ import {
   faTruck,
   faPercent,
   faCoins,
+  faWallet,
 } from "@fortawesome/free-solid-svg-icons";
 import { formatCurrency, formatDate } from "@/src/lib/utils";
+import type { OrderCashback } from "@/src/lib/cashback";
 
 interface OrderItem {
   product_name: string;
@@ -31,6 +33,7 @@ interface AffiliateOrder {
   total_discounts: number;
   shipping_cost: number;
   coupon_code: string | null;
+  cashback: OrderCashback;
   bcc: number;
   commission: number;
   items: OrderItem[];
@@ -179,7 +182,7 @@ export function AffiliateOrdersModal({
             {orders.map((order) => {
               const expanded = expandedIds.has(order.id);
               return (
-                <div key={order.id} className="expand-row">
+                <div key={order.id} className="expand-row shrink-0">
                   <button
                     type="button"
                     onClick={() => toggleExpand(order.id)}
@@ -227,13 +230,14 @@ export function AffiliateOrdersModal({
                   >
                     <div>
                       <div className="expand-row-body">
-                        <div className="mb-3 grid grid-cols-2 gap-2 border-b border-line py-3 sm:grid-cols-5">
+                        <div className="mb-3 grid grid-cols-2 gap-2 border-b border-line py-3 sm:grid-cols-[repeat(auto-fit,minmax(96px,1fr))]">
                           <div className="stat-tile stat-tile--compact">
                             <p className="stat-tile-label">
-                              <FontAwesomeIcon icon={faReceipt} /> Subtotal
+                              <FontAwesomeIcon icon={faReceipt} /> Pedido
                             </p>
                             <p className="stat-tile-value">
-                              {formatCurrency(order.total_amount)}
+                              {/* total_amount já vem sem os descontos: soma de volta para a linha fechar a conta */}
+                              {formatCurrency(order.total_amount + order.total_discounts)}
                             </p>
                           </div>
                           <div className="stat-tile stat-tile--compact stat-tile--info">
@@ -249,9 +253,19 @@ export function AffiliateOrdersModal({
                               <FontAwesomeIcon icon={faTag} /> Desconto
                             </p>
                             <p className="stat-tile-value">
-                              −{formatCurrency(order.total_discounts)}
+                              −{formatCurrency(Math.max(order.total_discounts - order.cashback.used, 0))}
                             </p>
                           </div>
+                          {order.cashback.used > 0 && (
+                            <div className="stat-tile stat-tile--compact stat-tile--warning">
+                              <p className="stat-tile-label">
+                                <FontAwesomeIcon icon={faWallet} /> Cashback
+                              </p>
+                              <p className="stat-tile-value">
+                                −{formatCurrency(order.cashback.used)}
+                              </p>
+                            </div>
+                          )}
                           <div className="stat-tile stat-tile--compact stat-tile--commission">
                             <p className="stat-tile-label">
                               <FontAwesomeIcon icon={faCoins} /> BCC
@@ -270,6 +284,15 @@ export function AffiliateOrdersModal({
                             </p>
                           </div>
                         </div>
+
+                        {(order.cashback.earned > 0 || order.cashback.reviews > 0) && (
+                          <p className="mb-3 text-xs text-muted">
+                            Esta venda rendeu <strong>{formatCurrency(order.cashback.earned)}</strong> de cashback ao cliente.{" "}
+                            {order.cashback.reviews === 0
+                              ? "Ainda sem avaliação publicada."
+                              : `Avaliações publicadas: ${order.cashback.reviews}, com foto: ${order.cashback.photos}.`}
+                          </p>
+                        )}
 
                         <div className="mini-table-wrap">
                           <table className="mini-table">

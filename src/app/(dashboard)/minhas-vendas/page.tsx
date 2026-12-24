@@ -23,6 +23,7 @@ interface Sale {
   commission: number;
   status: string;
   isLiberated: boolean;
+  cashbackUsed: number;
   items: SaleItem[];
 }
 
@@ -260,6 +261,12 @@ export default function MinhasVendasPage() {
                 <CommissionStatusBadge sale={selectedSale} />
               </div>
             </div>
+
+            {selectedSale.cashbackUsed > 0 && (
+              <p className="text-sm text-muted">
+                O cliente pagou {formatCurrency(selectedSale.cashbackUsed)} com cashback. Sua comissão é sobre o restante.
+              </p>
+            )}
 
             <h4 className="section-title mt-2 text-base">Itens Comprados</h4>
             <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">

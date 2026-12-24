@@ -10,6 +10,7 @@ import { Table, Column } from '@/src/components/ui/Table';
 import { CouponLinkModal } from '@/src/components/ui/CouponLinkModal';
 import { CouponCreateModal } from '@/src/components/ui/CouponCreateModal';
 import { ProfileLinkModal } from '@/src/components/ui/ProfileLinkModal';
+import { AffiliateOrdersModal } from '@/src/components/ui/AffiliateOrdersModal';
 import { useToast } from '@/src/contexts/ToastContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -23,6 +24,7 @@ import {
   faArrowLeft,
   faCopy,
   faTag,
+  faReceipt,
   faMoneyBillTransfer,
 } from '@fortawesome/free-solid-svg-icons';
 import type { Affiliate, Coupon, ProfileWithEmail, PayoutMethod } from '@/src/types';
@@ -71,6 +73,7 @@ export default function AfiliadoEditPage() {
   const [showEditCouponModal, setShowEditCouponModal] = useState(false);
   const [couponToEdit, setCouponToEdit] = useState<Coupon | null>(null);
   const [showLinkProfileModal, setShowLinkProfileModal] = useState(false);
+  const [showOrdersModal, setShowOrdersModal] = useState(false);
 
   const fetchAffiliate = useCallback(async () => {
     if (!currentAffiliateId) return;
@@ -636,6 +639,12 @@ export default function AfiliadoEditPage() {
                 ? 'Salvar Alterações'
                 : 'Cadastrar Afiliado'}
           </Button>
+          {currentAffiliateId && (
+            <Button variant='info' outline className="w-auto px-6" onClick={() => setShowOrdersModal(true)}>
+              <FontAwesomeIcon icon={faReceipt} />
+              Ver vendas
+            </Button>
+          )}
           <Button variant='info' outline className="w-auto px-6" onClick={handleCancel}>
             <FontAwesomeIcon icon={faArrowLeft} />
             Voltar
@@ -663,6 +672,15 @@ export default function AfiliadoEditPage() {
           affiliateId={currentAffiliateId}
           onCouponCreated={handleCouponCreated}
           couponToEdit={couponToEdit}
+        />
+      )}
+
+      {currentAffiliateId && (
+        <AffiliateOrdersModal
+          isOpen={showOrdersModal}
+          onClose={() => setShowOrdersModal(false)}
+          affiliateId={currentAffiliateId}
+          affiliateName={name}
         />
       )}
 
