@@ -64,7 +64,7 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f9fa; color: #1e293b; margin: 0; padding: 24px; }
         .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
-        .header { background: linear-gradient(135deg, #f5b8bf 0%, #e27d8d 100%); padding: 32px 24px; text-align: center; color: #ffffff; }
+        .header { background: #f7f3f1; padding: 32px 24px; text-align: center; color: #252525; border-bottom: 2px solid #252525; }
         .header h1 { margin: 0; font-size: 24px; font-weight: 800; }
         .header p { margin: 6px 0 0; font-size: 14px; opacity: 0.95; }
         .content { padding: 28px 24px; }
@@ -73,9 +73,9 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
         .data-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #f1f5f9; font-size: 14px; }
         .data-label { color: #64748b; font-weight: 500; }
         .data-value { font-weight: 600; color: #0f172a; text-align: right; }
-        .highlight-box { background: #fff5f6; border: 1px solid #fed7dc; border-radius: 12px; padding: 16px; margin: 20px 0; display: flex; gap: 12px; justify-content: space-around; text-align: center; }
+        .highlight-box { background: #f7f3f1; border: 1px solid #252525; border-radius: 12px; padding: 16px; margin: 20px 0; display: flex; gap: 12px; justify-content: space-around; text-align: center; }
         .highlight-item { flex: 1; }
-        .highlight-num { font-size: 18px; font-weight: 800; color: #e27d8d; font-family: monospace; }
+        .highlight-num { font-size: 18px; font-weight: 800; color: #252525; font-family: monospace; }
         .highlight-label { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; margin-top: 4px; }
         .btn-row { display: flex; gap: 12px; margin-top: 28px; }
         .btn { display: inline-block; padding: 12px 20px; border-radius: 8px; font-weight: 700; text-decoration: none; font-size: 13.5px; text-align: center; flex: 1; }
@@ -99,7 +99,7 @@ export async function sendCandidaturaEmail(data: CandidaturaEmailData): Promise<
           </div>
           <div class="data-row">
             <span class="data-label">Instagram:</span>
-            <span class="data-value"><a href="${instagramUrl}" target="_blank" style="color: #e27d8d; text-decoration: none;">@${cleanInstagram}</a></span>
+            <span class="data-value"><a href="${instagramUrl}" target="_blank" style="color: #252525;">@${cleanInstagram}</a></span>
           </div>
           <div class="data-row">
             <span class="data-label">WhatsApp:</span>
@@ -174,13 +174,13 @@ function withdrawalLayout(title: string, rows: [string, string][], body: string,
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head>
   <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f7f9fa;color:#1e293b;margin:0;padding:24px">
     <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;border:1px solid #e2e8f0;overflow:hidden">
-      <div style="background:linear-gradient(135deg,#f5b8bf 0%,#e27d8d 100%);padding:28px 24px;text-align:center;color:#fff">
+      <div style="background:#f7f3f1;padding:28px 24px;text-align:center;color:#252525;border-bottom:2px solid #252525">
         <h1 style="margin:0;font-size:22px;font-weight:800">${title}</h1>
       </div>
       <div style="padding:24px">
         ${body}
         <table style="width:100%;border-collapse:collapse;margin:16px 0">${rowsHtml}</table>
-        <a href="${ctaUrl}" style="display:block;text-align:center;background:#e27d8d;color:#fff;padding:12px 20px;border-radius:8px;font-weight:700;text-decoration:none">${ctaLabel}</a>
+        <a href="${ctaUrl}" style="display:block;text-align:center;background:#F1A4AC;color:#252525;padding:12px 20px;border:2px solid #252525;border-radius:999px;font-weight:700;text-decoration:none">${ctaLabel}</a>
       </div>
       <div style="padding:14px 24px;background:#f8fafc;text-align:center;font-size:12px;color:#94a3b8;border-top:1px solid #e2e8f0">DoxiClub · Programa de afiliados da Doxi</div>
     </div>
@@ -249,7 +249,7 @@ export async function sendWithdrawalEmails(event: WithdrawalEmailEvent, data: Wi
       subject: isCoupon ? 'Seu cupom chegou!' : 'Seu PIX foi enviado!',
       html: withdrawalLayout(
         isCoupon ? 'Cupom entregue' : 'Saque pago',
-        isCoupon ? [valueRow, ['Código', `<span style="font-family:monospace;font-size:16px;color:#e27d8d">${escapeHtml(data.couponCode ?? '')}</span>`]] : [valueRow, ['Chave PIX', escapeHtml(data.pixKey ?? '')]],
+        isCoupon ? [valueRow, ['Código', `<span style="font-family:monospace;font-size:16px;color:#252525">${escapeHtml(data.couponCode ?? '')}</span>`]] : [valueRow, ['Chave PIX', escapeHtml(data.pixKey ?? '')]],
         isCoupon
           ? `<p style="margin:0;font-size:14px">Oi, ${name}! Seu cupom está pronto para usar na loja. Ele é de uso único.</p>`
           : `<p style="margin:0;font-size:14px">Oi, ${name}! Seu PIX foi enviado. O comprovante está disponível no portal.</p>`,
@@ -267,7 +267,7 @@ export async function sendWithdrawalEmails(event: WithdrawalEmailEvent, data: Wi
         'Saque não aprovado',
         [['Forma', methodLabel], valueRow],
         `<p style="margin:0 0 8px;font-size:14px">Oi, ${name}. Não conseguimos concluir seu saque. O valor voltou para o seu saldo.</p>
-         <p style="margin:0;font-size:14px;background:#fff5f6;border:1px solid #fed7dc;border-radius:8px;padding:12px"><strong>Motivo:</strong> ${escapeHtml(data.rejectionReason ?? '')}</p>`,
+         <p style="margin:0;font-size:14px;background:#f7f3f1;border:1px solid #252525;border-radius:8px;padding:12px"><strong>Motivo:</strong> ${escapeHtml(data.rejectionReason ?? '')}</p>`,
         affiliateUrl,
         'Abrir portal',
       ),
