@@ -30,24 +30,32 @@ export interface PricingPiece {
   updated_at: string; // timestamptz
 }
 
-/** Row of `pricing_fabrics`: um tecido testado numa peça. Mirrors the DB schema. */
+/** Row of `pricing_fabric_library`: um tecido comprado, usado em quantas roupas quiser. Mirrors the DB schema. */
 export interface PricingFabric {
   id: string; // uuid
-  piece_id: string; // uuid → pricing_pieces.id
   name: string;
-  fabric_paid: number; // numeric(12,2)
-  fabric_meters: number; // numeric(12,3)
-  fabric_per_piece: number; // numeric(12,3)
-  position: number; // smallint
+  paid: number; // numeric(12,2), valor pago no total
+  meters: number; // numeric(12,3), metros comprados
+  width: number; // numeric(12,3), largura do rolo em metros; 0 = não informada
   created_at: string; // timestamptz
+  updated_at: string; // timestamptz
 }
 
-// ── API DTOs (/api/admin/pricing-pieces) ──
+/** Row of `pricing_piece_fabrics`: um tecido marcado em uma roupa. Mirrors the DB schema. */
+export interface PricingPieceFabric {
+  piece_id: string; // uuid → pricing_pieces.id
+  fabric_id: string; // uuid → pricing_fabric_library.id
+  meters_per_piece: number; // numeric(12,3)
+}
 
-export type PricingPieceWithFabrics = PricingPiece & { pricing_fabrics: PricingFabric[] };
+// ── API DTOs (/api/admin/pricing-pieces e /api/admin/pricing-fabrics) ──
 
-/** Corpo do POST: a peça inteira e a lista de tecidos (substitui os tecidos salvos). */
+export type PricingPieceWithFabrics = PricingPiece & { pricing_piece_fabrics: PricingPieceFabric[] };
+
+/** Corpo do POST: a roupa inteira e os tecidos marcados nela (substitui os marcados antes). */
 export interface SavePricingPieceBody {
   piece: Omit<PricingPiece, "created_at" | "updated_at">;
-  fabrics: Pick<PricingFabric, "id" | "name" | "fabric_paid" | "fabric_meters" | "fabric_per_piece">[];
+  fabrics: Omit<PricingPieceFabric, "piece_id">[];
 }
+
+export type SavePricingFabricBody = Omit<PricingFabric, "created_at" | "updated_at">;

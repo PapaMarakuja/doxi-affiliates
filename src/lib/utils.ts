@@ -322,3 +322,71 @@ export function averageFabricInputs(shared: PricingInputs, fabrics: FabricOption
   const avg = fabrics.length ? fabrics.reduce((sum, f) => sum + fabricCostPerPiece(f), 0) / fabrics.length : 0;
   return { ...shared, fabricPaid: avg, fabricMeters: 1, fabricPerPiece: 1 };
 }
+
+// ── Estimativa de tecido por peça (calculadora) ──
+
+export interface DogSize {
+  size: string;
+  length: number; // comprimento do dorso, cm
+  chest: number;  // volta do tórax, cm
+  neck: number;   // volta do pescoço, cm
+}
+
+/** Tabela de https://doxiwear.com/guia-de-medidas/ (mudou lá, mudar aqui). */
+export const DOG_SIZES: DogSize[] = [
+  { size: "XP", length: 30, chest: 30, neck: 18 },
+  { size: "PP", length: 34, chest: 34, neck: 21 },
+  { size: "P", length: 38, chest: 40, neck: 25 },
+  { size: "M", length: 42, chest: 45, neck: 29 },
+  { size: "G", length: 46, chest: 52, neck: 33 },
+  { size: "GG", length: 50, chest: 60, neck: 38 },
+  { size: "XG", length: 54, chest: 68, neck: 42 },
+];
+
+export interface FabricPart {
+  name: string;
+  used: number;  // cm² que viram roupa
+  scrap: number; // cm² de retalho
+}
+
+export interface FabricEstimate {
+  parts: FabricPart[];
+  total: number;    // cm² (usado + retalho)
+  scrap: number;    // cm²
+  scrapPct: number; // retalho sobre o total
+  meters: number;   // metros corridos do rolo; 0 sem largura
+}
+
+const SEAM_CM = 3; // costura/bainha somada à largura e à altura de cada molde
+
+/**
+ * Tecido médio de uma peça nos tamanhos dados. Cada molde ocupa um retângulo do tecido e `fill` é a parte dele
+ * que vira roupa; o resto é retalho. `gapPct` é a sobra entre os moldes, sobre a área dos retângulos.
+ * shortcut: proporções estimadas pela guia e pelas fotos, trocar pelas medidas reais quando o PDF dos moldes aparecer.
+ */
+export function estimateFabric(sizes: DogSize[], withSleeves: boolean, widthMeters: number, gapPct: number): FabricEstimate {
+  const molds = [
+    { name: "Costas", qty: 1, fill: 0.85, width: (s: DogSize) => s.chest * 0.6, height: (s: DogSize) => s.length },
+    { name: "Peito", qty: 1, fill: 0.75, width: (s: DogSize) => s.chest * 0.4, height: (s: DogSize) => s.length * 0.65 },
+    { name: "Gola", qty: 1, fill: 1, width: (s: DogSize) => s.neck, height: () => 4 },
+    ...(withSleeves
+      ? [{ name: "Mangas (2)", qty: 2, fill: 0.75, width: (s: DogSize) => s.chest * 0.4, height: (s: DogSize) => s.length * 0.15 }]
+      : []),
+  ];
+  const parts: FabricPart[] = molds.map(({ name, qty, fill, width, height }) => {
+    const area = sizes.reduce((sum, s) => sum + qty * (width(s) + SEAM_CM) * (height(s) + SEAM_CM), 0) / Math.max(1, sizes.length);
+    return { name, used: area * fill, scrap: area * (1 - fill) };
+  });
+  const moldsArea = parts.reduce((sum, p) => sum + p.used + p.scrap, 0);
+  parts.push({ name: "Sobra entre os moldes", used: 0, scrap: moldsArea * pct(gapPct) });
+
+  const scrap = parts.reduce((sum, p) => sum + p.scrap, 0);
+  const total = moldsArea * (1 + pct(gapPct));
+  return {
+    parts,
+    total,
+    scrap,
+    scrapPct: total > 0 ? (scrap / total) * 100 : 0,
+    meters: num(widthMeters) > 0 ? total / 10000 / widthMeters : 0,
+  };
+}

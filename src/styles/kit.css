@@ -850,3 +850,26 @@
   outline-offset: 2px;
   border-radius: 8px;
 }
+
+/* ── Card clicável de uma roupa (calculadora) ── */
+.calc-piece-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+  text-align: left;
+  font-family: inherit;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.calc-piece-card:hover,
+.calc-piece-card:focus-visible {
+  border-color: var(--pink-dark);
+}
+
+.calc-piece-card:active {
+  transform: scale(0.98);
+}

@@ -1,15 +1,12 @@
 import { NextRequest } from "next/server";
-import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { getErrorMessage } from "@/src/lib/utils";
+import { requireAdmin } from "@/src/lib/pricingApi";
 import { PricingRepository } from "@/src/repositories/pricing.repository";
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const { id } = await params;
-  const { data: admin, error } = await getAuthenticatedAdmin();
-  if (error || !admin) {
-    const status = error === "Forbidden: admin access required" ? 403 : 401;
-    return Response.json({ error: error ?? "Unauthorized" }, { status });
-  }
 
   try {
     await new PricingRepository().deletePiece(id);
