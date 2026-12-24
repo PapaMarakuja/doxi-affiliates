@@ -1,3 +1,6 @@
+/** Textos de cashback para os parceiros. Trocar para true no dia em que o cashback for ligado na loja (2027). */
+export const CASHBACK_ANNOUNCED: boolean = false;
+
 /** Lançamento do extrato e avaliação, gravados pelo doxi-addons no mesmo banco. */
 export interface CashbackEntryRow { order_id: number; kind: string; amount: number }
 export interface OrderReviewRow { order_id: number; photos: string[] }

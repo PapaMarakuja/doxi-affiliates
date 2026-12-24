@@ -17,6 +17,7 @@ import { Affiliate, Coupon } from '@/src/types';
 import { Skeleton } from './Skeleton';
 import { useToast } from '@/src/contexts/ToastContext';
 import { getAffiliateLink } from '@/src/lib/utils';
+import { CASHBACK_ANNOUNCED } from '@/src/lib/cashback';
 import Logo from '@/src/assets/images/doxi-club.png';
 import Image from 'next/image';
 
@@ -113,7 +114,7 @@ export function AffiliateBenefitsModal({ isOpen, onClose }: AffiliateBenefitsMod
                     <FontAwesomeIcon icon={faCalculator} /> Como calculamos sua comissão?
                   </h4>
                   <p className="benefits-calc-text">
-                    O cálculo é feito sobre o valor dos produtos, descontando cupons, cashback usado pelo cliente e frete:
+                    O cálculo é feito sobre o valor dos produtos, descontando {CASHBACK_ANNOUNCED ? 'cupons, cashback usado pelo cliente e frete' : 'cupons e frete'}:
                   </p>
                   <div className="benefits-formula">
                     <code>(Valor Total - Descontos - Frete) × {affiliate.commission_rate}%</code>

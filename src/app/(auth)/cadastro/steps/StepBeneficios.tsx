@@ -14,6 +14,7 @@ import {
   faXmark,
   faCalendarCheck,
 } from '@fortawesome/free-solid-svg-icons';
+import { CASHBACK_ANNOUNCED } from '@/src/lib/cashback';
 
 export function StepBeneficios() {
   return (
@@ -153,7 +154,9 @@ export function StepBeneficios() {
               </div>
               <div className="cad-calc-result-amount">R$ 7,13</div>
             </div>
-            <p className="cad-benefit-text">Se o cliente usar cashback da Doxi, ele também sai da base, como o cupom.</p>
+            {CASHBACK_ANNOUNCED && (
+              <p className="cad-benefit-text">Se o cliente usar cashback da Doxi, ele também sai da base, como o cupom.</p>
+            )}
           </div>
         </div>
       </div>
