@@ -6,9 +6,10 @@ import {
   faTruckFast,
   type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
-import type { PricingFabric, PricingPiece, PricingPieceWithFabrics, SavePricingPieceBody } from "@/src/types/pricing";
+import type { PricingCategory, PricingFabric, PricingPiece, PricingPieceWithFabrics, SavePricingPieceBody } from "@/src/types/pricing";
 import {
   averageFabricInputs,
+  categoryTrail,
   fabricCostPerPiece,
   parseCurrencyInput,
   priceForMargin,
@@ -49,19 +50,24 @@ export interface PieceDraft {
   links: FabricLink[];
   margin: string;
   round90: boolean;
-  testPrice: string;
+  /** Preço praticado na loja; vazio = usa o sugerido. */
+  salePrice: string;
+  /** Pasta da roupa; null = fora das pastas. */
+  categoryId: string | null;
+  /** Produtos da Nuvemshop que esta roupa representa. */
+  storeIds: number[];
 }
 
 export const PIECE_COSTS: GroupDef = {
-  title: "Costura e materiais",
+  title: "Corte, costura e materiais",
   hint: "O que entra em cada roupa além do tecido.",
   icon: faShirt,
   fields: [
-    { key: "productCost", label: "Costura / confecção (por peça)", unit: "R$" },
+    { key: "otherCost", label: "Corte (por peça)", unit: "R$" },
+    { key: "productCost", label: "Costura (por peça)", unit: "R$" },
     { key: "materialsCost", label: "Aviamentos, estampa, bordado", unit: "R$" },
     { key: "packagingCost", label: "Embalagem, tag e mimo", unit: "R$" },
     { key: "inboundFreight", label: "Frete de compra (por peça)", unit: "R$" },
-    { key: "otherCost", label: "Outros custos", unit: "R$" },
     { key: "lossPct", label: "Perdas e defeitos", unit: "%", placeholder: "ex.: 3" },
   ],
 };
@@ -180,7 +186,7 @@ export const formatPct = (value: number) =>
 export const pricePerMeter = (fabric: PricingFabric) => (fabric.meters > 0 ? fabric.paid / fabric.meters : 0);
 
 /** Roupa nova herda custos da loja, taxas e margem da `base`; tecidos e custos da peça começam vazios. */
-export const newPiece = (base?: PieceDraft): PieceDraft => ({
+export const newPiece = (base: PieceDraft | undefined, categoryId: string | null): PieceDraft => ({
   id: crypto.randomUUID(),
   name: "",
   collection: base?.collection ?? "",
@@ -188,7 +194,9 @@ export const newPiece = (base?: PieceDraft): PieceDraft => ({
   links: [],
   margin: base?.margin ?? "20",
   round90: base?.round90 ?? true,
-  testPrice: "",
+  salePrice: "",
+  categoryId,
+  storeIds: [],
 });
 
 export function fromRow(row: PricingPieceWithFabrics): PieceDraft {
@@ -200,23 +208,41 @@ export function fromRow(row: PricingPieceWithFabrics): PieceDraft {
     links: row.pricing_piece_fabrics.map((f) => ({ fabricId: f.fabric_id, meters: fieldText(f.meters_per_piece) })),
     margin: fieldText(Number(row.margin_pct)),
     round90: row.round_90,
-    testPrice: "",
+    salePrice: fieldText(Number(row.sale_price)),
+    categoryId: row.category_id,
+    storeIds: row.nuvemshop_ids,
   };
 }
 
 export function toBody(piece: PieceDraft): SavePricingPieceBody {
   const numbers = Object.fromEntries(COLUMN_KEYS.map((key) => [COLUMN[key], toNumber(piece.values[key])])) as Omit<
     SavePricingPieceBody["piece"],
-    "id" | "name" | "collection" | "margin_pct" | "round_90"
+    "id" | "name" | "collection" | "margin_pct" | "round_90" | "sale_price" | "category_id" | "nuvemshop_ids"
   >;
   return {
-    piece: { id: piece.id, name: piece.name.trim(), collection: piece.collection.trim(), ...numbers, margin_pct: toNumber(piece.margin), round_90: piece.round90 },
+    piece: {
+      id: piece.id,
+      name: piece.name.trim(),
+      collection: piece.collection.trim(),
+      ...numbers,
+      margin_pct: toNumber(piece.margin),
+      round_90: piece.round90,
+      sale_price: toNumber(piece.salePrice),
+      category_id: piece.categoryId,
+      nuvemshop_ids: piece.storeIds,
+    },
     fabrics: piece.links.map((l) => ({ fabric_id: l.fabricId, meters_per_piece: toNumber(l.meters) })),
   };
 }
 
-/** Assinatura do que é salvo (o "testar preço" não entra), pra saber se há alteração pendente. */
-export const snapshot = (piece: PieceDraft) => JSON.stringify({ ...piece, testPrice: "" });
+/** Pastas para um Select, com o caminho inteiro ("Para Dachs › Camisa") e em ordem. */
+export const categoryOptions = (options: PricingCategory[], all = options) =>
+  options
+    .map((c) => ({ value: c.id, label: categoryTrail(all, c.id).map((t) => t.name).join(" › ") }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+
+/** Assinatura do que é salvo, pra saber se há alteração pendente. */
+export const snapshot = (piece: PieceDraft) => JSON.stringify(piece);
 
 export interface PricedFabric {
   fabric: PricingFabric;
@@ -230,6 +256,10 @@ export interface PiecePricing {
   pending: number;
   raw: number | null;
   suggested: number | null;
+  /** Preço praticado; 0 = não informado. */
+  salePrice: number;
+  /** O que vale na conta: o praticado ou, sem ele, o sugerido. */
+  price: number | null;
   minimum: number | null;
   hasCost: boolean;
 }
@@ -252,12 +282,16 @@ export function pricePiece(piece: PieceDraft, fabrics: PricingFabric[]): PiecePr
 
   const average = averageFabricInputs(shared, priced.map((p) => p.inputs));
   const raw = priceForMargin(average, toNumber(piece.margin));
+  const suggested = raw !== null && piece.round90 ? roundUpTo90(raw) : raw;
+  const salePrice = toNumber(piece.salePrice);
   return {
     average,
     priced,
     pending: piece.links.length - priced.length,
     raw,
-    suggested: raw !== null && piece.round90 ? roundUpTo90(raw) : raw,
+    suggested,
+    salePrice,
+    price: salePrice > 0 ? salePrice : suggested,
     minimum: priceForMargin(average, 0),
     hasCost: average.fabricPaid + PIECE_COSTS.fields.reduce((sum, f) => sum + average[f.key], 0) > 0,
   };

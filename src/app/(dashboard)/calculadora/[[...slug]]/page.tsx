@@ -5,7 +5,7 @@ import { CALC_PATHS } from "../paths";
 export default async function CalculadoraPage({ params }: { params: Promise<{ slug?: string[] }> }) {
   const { slug = [] } = await params;
   const [section] = slug;
-  const valid = (section === "roupas" && slug.length <= 2) || (section === "tecidos" && slug.length === 1);
+  const valid = section === "roupas" || ((section === "tecidos" || section === "importar") && slug.length === 1);
   if (!valid) redirect(CALC_PATHS.roupas);
 
   return null;

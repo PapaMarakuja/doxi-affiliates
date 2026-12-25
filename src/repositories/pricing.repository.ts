@@ -1,5 +1,12 @@
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import type { PricingFabric, PricingPieceWithFabrics, SavePricingFabricBody, SavePricingPieceBody } from "@/src/types/pricing";
+import type {
+  PricingCategory,
+  PricingFabric,
+  PricingPieceWithFabrics,
+  SavePricingCategoryBody,
+  SavePricingFabricBody,
+  SavePricingPieceBody,
+} from "@/src/types/pricing";
 
 /** Calculadora de preços. Usa a sessão do usuário: o RLS só deixa admin ler e gravar. */
 export class PricingRepository {
@@ -37,6 +44,32 @@ export class PricingRepository {
   async deletePiece(id: string): Promise<void> {
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.from("pricing_pieces").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+  }
+
+  async listCategories(): Promise<PricingCategory[]> {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.from("pricing_categories").select("*").order("name");
+    if (error) throw new Error(error.message);
+    return (data ?? []) as PricingCategory[];
+  }
+
+  async saveCategory(category: SavePricingCategoryBody): Promise<PricingCategory> {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("pricing_categories")
+      .upsert({ ...category, updated_at: new Date().toISOString() })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+    return data as PricingCategory;
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.from("pricing_categories").delete().eq("id", id);
+    // 23503: a chave estrangeira não deixa apagar pasta com roupa ou pasta dentro
+    if (error?.code === "23503") throw new Error("Essa categoria não está vazia. Mova o que tem dentro antes de excluir.");
     if (error) throw new Error(error.message);
   }
 

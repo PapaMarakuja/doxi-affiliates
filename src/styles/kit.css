@@ -434,6 +434,18 @@
   opacity: 0.6;
 }
 
+/* Celular: opções mais juntas e, se ainda não couber, a barra rola em vez de vazar do card */
+@media (max-width: 639px) {
+  .segmented {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .segmented-option {
+    padding-inline: 6px;
+  }
+}
+
 /* ── PIX key type picker (Input suffix) ── */
 .pix-type-picker {
   position: relative;
@@ -609,7 +621,12 @@
 @media (max-width: 639px) {
   .mini-table th,
   .mini-table td {
-    padding-inline: 8px;
+    padding-inline: 6px;
+  }
+
+  .mini-table th {
+    font-size: 10px;
+    letter-spacing: 0;
   }
 }
 
@@ -674,11 +691,17 @@
   scroll-margin-top: 12px;
 }
 
-.expand-row-header {
+.expand-row-head {
   display: flex;
   align-items: center;
+}
+
+.expand-row-header {
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: 12px;
-  width: 100%;
+  min-width: 0;
   padding: 14px 16px;
   text-align: left;
   font-family: inherit;
@@ -700,6 +723,63 @@
 @media (max-width: 639px) {
   .expand-row-body {
     padding-inline: 12px;
+  }
+}
+
+/* Árvore de pastas (ExpandRow tree) */
+.expand-row--tree {
+  overflow: visible;
+  background: none;
+  border: none;
+}
+
+.expand-row--tree > .expand-row-head {
+  gap: 8px;
+  padding-right: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.expand-row--tree > .expand-row-head:hover,
+.expand-row--selected > .expand-row-head {
+  background: var(--card-bg);
+}
+
+.expand-row--selected > .expand-row-head {
+  border-color: var(--border);
+}
+
+.expand-row--tree > .expand-row-head > .expand-row-header {
+  min-height: 48px;
+  padding: 8px 12px;
+}
+
+.expand-row--tree > .expand-row-head > .expand-row-header:hover {
+  background: none;
+}
+
+.expand-row--tree > .expand-row-collapse > div > .expand-row-body {
+  margin-left: 18px;
+  padding: 4px 0 8px 14px;
+  border-top: none;
+  border-left: 1px solid var(--border);
+}
+
+@media (max-width: 639px) {
+  .expand-row--tree > .expand-row-collapse > div > .expand-row-body {
+    margin-left: 13px;
+    padding-left: 2px;
+  }
+
+  .expand-row--tree > .expand-row-head > .expand-row-header {
+    gap: 10px;
+    padding-inline: 8px;
+  }
+
+  /* Tela estreita: os botões só na pasta em destaque, senão o nome fica espremido */
+  .expand-row--tree:not(.expand-row--selected) > .expand-row-head > .row-actions {
+    display: none;
   }
 }
 
@@ -919,3 +999,38 @@
 .calc-piece-card:active {
   transform: scale(0.98);
 }
+
+/* Roupa na visão em lista e pasta no resultado da pesquisa */
+.calc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text-main);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.calc-row:hover,
+.calc-row:focus-visible {
+  background: var(--card-bg);
+}
+
+.calc-import-row {
+  align-items: center;
+  width: 100%;
+  padding: 12px 0;
+}
+
+.calc-import-row .custom-checkbox-label {
+  flex: 1;
+  min-width: 0;
+}
+

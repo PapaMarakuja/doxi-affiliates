@@ -172,9 +172,10 @@ export function AffiliateOrdersModal({
               return (
                 <ExpandRow
                   key={order.id}
+                  headerClassName="flex-wrap sm:flex-nowrap"
                   header={
                     <>
-                      <div className="flex flex-1 flex-wrap items-center gap-3">
+                      <div className="flex min-w-0 flex-1 basis-[calc(100%-40px)] flex-wrap items-center gap-x-3 gap-y-1 sm:basis-0">
                         <span className="text-sm font-bold text-main">
                           Pedido #{order.external_order_id}
                         </span>
@@ -188,7 +189,7 @@ export function AffiliateOrdersModal({
                           {formatDate(order.created_at)}
                         </span>
                       </div>
-                      <div className="flex shrink-0 items-center gap-6 text-right">
+                      <div className="flex shrink-0 items-center gap-6 pl-6 sm:pl-0 sm:text-right">
                         <div>
                           <p className="text-[11px] text-muted">Total pedido</p>
                           <p className="text-sm font-semibold text-main">

@@ -164,7 +164,7 @@ export function Table<T extends object>({
                   onClick={() => onRowClick?.(row)}
                 >
                   {columns.map((col) => (
-                    <td key={col.key} className={col.wrap ? "ui-table-td-wrap" : undefined}>
+                    <td key={col.key} data-label={col.header} className={col.wrap ? "ui-table-td-wrap" : undefined}>
                       {col.render ? col.render(row) : (row[col.key as keyof T] as React.ReactNode)}
                     </td>
                   ))}

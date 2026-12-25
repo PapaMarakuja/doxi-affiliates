@@ -197,7 +197,7 @@ export default function NotificacoesPage() {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-main">
+                        <p className="line-clamp-2 text-sm font-bold text-main sm:truncate">
                           {product.name ?? `Produto #${product.product_id}`}
                         </p>
                         {product.name && (
@@ -232,11 +232,11 @@ export default function NotificacoesPage() {
                       <thead>
                         <tr>
                           <th>Tamanho</th>
-                          <th>ID da variante</th>
+                          <th className="max-sm:hidden">ID da variante</th>
                           <th className="num">Aguardando</th>
                           <th className="num">Avisadas</th>
                           <th className="num">Peças</th>
-                          <th>Último aviso</th>
+                          <th className="max-sm:hidden">Último aviso</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -244,8 +244,18 @@ export default function NotificacoesPage() {
                           <tr key={v.variant_id}>
                             <td className="font-semibold">
                               {v.variant_label}
+                              {/* No celular o ID e o aviso vêm aqui, no lugar das colunas deles */}
+                              <span className="block text-[11px] font-normal text-muted sm:hidden">
+                                <span className="font-mono">{v.variant_id}</span>
+                                {v.last_notified_at && v.first_notified_at && (
+                                  <span className="block">
+                                    Avisado em {formatDate(v.last_notified_at)}, sai em{" "}
+                                    {formatDate(addDays(v.first_notified_at, RESTOCK_NOTIFIED_RETENTION_DAYS))}
+                                  </span>
+                                )}
+                              </span>
                             </td>
-                            <td className="font-mono text-xs text-muted">
+                            <td className="font-mono text-xs text-muted max-sm:hidden">
                               {v.variant_id}
                             </td>
                             <td className="num font-bold text-warning">
@@ -255,7 +265,7 @@ export default function NotificacoesPage() {
                               {v.notified}
                             </td>
                             <td className="num font-bold">{v.total}</td>
-                            <td className="whitespace-nowrap text-xs">
+                            <td className="whitespace-nowrap text-xs max-sm:hidden">
                               {v.last_notified_at && v.first_notified_at ? (
                                 <>
                                   <span className="font-semibold text-main">

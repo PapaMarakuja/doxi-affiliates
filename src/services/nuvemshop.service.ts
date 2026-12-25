@@ -4,13 +4,16 @@ import type {
   NormalizedOrder,
   NormalizedCustomer,
 } from "./storeService.interface";
+import type { StoreProduct } from "@/src/types/pricing";
 import type {
+  NuvemshopCatalogProduct,
+  NuvemshopCategory,
   NuvemshopOrder,
   NuvemshopProductInfo,
   NuvemshopProductUrl,
   NuvemshopProductVariants,
 } from "@/src/types";
-import { gradeOf } from "@/src/lib/utils";
+import { gradeOf, storeCategoryPath } from "@/src/lib/utils";
 
 // ── Variáveis de ambiente ──────────────────────────────────────────────────
 const NUVEMSHOP_USER_ID = process.env.NUVEMSHOP_USER_ID!;
@@ -305,5 +308,34 @@ export class NuvemshopService implements IStoreService {
     }
 
     return urls;
+  }
+
+  private async listAll<T>(firstEndpoint: string): Promise<T[]> {
+    const items: T[] = [];
+    let endpoint: string | undefined = firstEndpoint;
+    while (endpoint) {
+      const { data, nextPage }: { data: T[]; nextPage: string | undefined } = await this.fetchFromNuvemshop<T[]>(endpoint);
+      items.push(...data);
+      endpoint = nextPage?.replace(this.baseUrl, "");
+    }
+    return items;
+  }
+
+  /** O catálogo inteiro com preço cheio, foto e a pasta de cada produto. */
+  async getCatalog(): Promise<StoreProduct[]> {
+    const text = (value: Record<string, string>) => value.pt ?? Object.values(value)[0] ?? "";
+    const [products, categories] = await Promise.all([
+      this.listAll<NuvemshopCatalogProduct>("/products?per_page=200&fields=id,name,published,images,categories,variants"),
+      this.listAll<NuvemshopCategory>("/categories?per_page=200&fields=id,name,parent"),
+    ]);
+    const tree = categories.map((c) => ({ id: c.id, name: text(c.name), parent: c.parent }));
+    return products.map((p) => ({
+      id: p.id,
+      name: text(p.name),
+      price: Math.max(0, ...p.variants.map((v) => Number(v.price ?? 0))),
+      published: p.published,
+      image_url: p.images[0]?.src ?? null,
+      category_path: storeCategoryPath(p.categories.map((c) => c.id), tree),
+    }));
   }
 }

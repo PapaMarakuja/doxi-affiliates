@@ -370,9 +370,9 @@ export default function GerenciarConquistasPage() {
           </div>
 
           <Card className="p-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <h3 className="section-title text-base">Filtros de Busca</h3>
-              <div className="w-full max-w-[400px] flex-1 [&_.input-field-container]:mb-0">
+              <div className="w-full sm:max-w-[400px] [&_.input-field-container]:mb-0">
                 <Input
                   label="Afiliado"
                   placeholder="Nome do afiliado"

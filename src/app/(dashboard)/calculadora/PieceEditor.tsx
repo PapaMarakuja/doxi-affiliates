@@ -16,17 +16,19 @@ import { Checkbox } from "@/src/components/ui/Checkbox";
 import { ExpandRow } from "@/src/components/ui/ExpandRow";
 import { FabricEstimateModal } from "@/src/components/ui/FabricEstimateModal";
 import { Input } from "@/src/components/ui/Input";
+import { Select } from "@/src/components/ui/Select";
 import { MODAL_EXIT_MS } from "@/src/components/ui/Modal";
 import { usePresence } from "@/src/hooks/usePresence";
 import { formatCurrency, formatNumber } from "@/src/lib/utils";
-import type { PricingFabric } from "@/src/types/pricing";
-import { fieldText, PIECE_COSTS, pricePerMeter, STORE_COSTS, toNumber, type FabricLink, type FieldDef, type PieceDraft } from "./drafts";
+import type { PricingCategory, PricingFabric } from "@/src/types/pricing";
+import { categoryOptions, fieldText, PIECE_COSTS, pricePerMeter, STORE_COSTS, toNumber, type FabricLink, type FieldDef, type PieceDraft } from "./drafts";
 import { PricePanel } from "./PricePanel";
 import { UnitTag } from "./UnitTag";
 
 interface PieceEditorProps {
   piece: PieceDraft;
   fabrics: PricingFabric[];
+  categories: PricingCategory[];
   collections: string[];
   dirty: boolean;
   saving: boolean;
@@ -56,6 +58,7 @@ function SectionHead({ icon, title, hint }: { icon: IconDefinition; title: strin
 export function PieceEditor({
   piece,
   fabrics,
+  categories,
   collections,
   dirty,
   saving,
@@ -104,7 +107,7 @@ export function PieceEditor({
     <div className="view-enter flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Button variant="transparent" circle size="md" className="shrink-0" aria-label="Voltar para as roupas" onClick={onBack}>
+          <Button variant="transparent" circle size="md" className="shrink-0" aria-label="Voltar para a pasta da roupa" onClick={onBack}>
             <FontAwesomeIcon icon={faArrowLeft} />
           </Button>
           <h2 className="page-title min-w-0 break-words">{piece.name.trim() || "Nova roupa"}</h2>
@@ -130,13 +133,22 @@ export function PieceEditor({
         <div className="flex min-w-0 flex-col gap-6">
           <Card className="p-4 sm:p-5">
             <div className="grid gap-x-4 sm:grid-cols-2 [&_.input-field-container]:mb-3">
-              <Input
-                id="calc-piece-name"
-                label="Nome da roupa"
-                placeholder="ex.: Pijama Americano"
-                maxLength={120}
-                value={piece.name}
-                onChange={(e) => onChange({ name: e.target.value })}
+              <div className="sm:col-span-2">
+                <Input
+                  id="calc-piece-name"
+                  label="Nome da roupa"
+                  placeholder="ex.: Pijama Americano"
+                  maxLength={120}
+                  value={piece.name}
+                  onChange={(e) => onChange({ name: e.target.value })}
+                />
+              </div>
+              <Select
+                label="Categoria"
+                placeholder="Sem categoria"
+                options={categoryOptions(categories)}
+                value={piece.categoryId}
+                onChange={(value) => onChange({ categoryId: typeof value === "string" ? value : null })}
               />
               <Input
                 id="calc-piece-collection"

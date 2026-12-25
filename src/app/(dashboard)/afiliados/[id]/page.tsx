@@ -576,7 +576,7 @@ export default function AfiliadoEditPage() {
 
         <div className='flex flex-col items-start gap-8 lg:flex-row'>
           <section className="w-full flex-1">
-            <div className='mb-4 flex items-center justify-between gap-3'>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
               <h3 className="section-title">Vínculo de Perfil/Usuário</h3>
               {linkedProfile ? (
                 <Button variant='danger' outline size="sm" className="w-auto" onClick={handleUnlinkProfile}>
@@ -610,7 +610,7 @@ export default function AfiliadoEditPage() {
           <div className="w-full flex-1">
             <hr className="ui-divider my-8 lg:hidden" />
             <section>
-              <div className='mb-4 flex items-center justify-between gap-3'>
+              <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
                 <h3 className="section-title">Cupons de Desconto</h3>
                 <Button outline size="sm" className="w-auto" onClick={handleOpenCouponModal} disabled={saving}>
                   Vincular Cupom

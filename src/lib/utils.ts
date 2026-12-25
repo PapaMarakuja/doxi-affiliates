@@ -188,6 +188,91 @@ export function getOrderItemName(item: {
   return item.variant_label ? `${name} (${item.variant_label})` : name;
 }
 
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** "Coleções & Cia" → "colecoes-cia". */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Todas as palavras da busca aparecem no texto, em qualquer ordem, sem ligar pra acento nem maiúscula. */
+export function matchesSearch(text: string, search: string): boolean {
+  const target = slugify(text);
+  return slugify(search).split("-").every((word) => target.includes(word));
+}
+
+// ── Categorias (pastas) ──
+
+interface CategoryNode {
+  id: string;
+  parent_id: string | null;
+  name: string;
+}
+
+/** Da pasta principal até a pasta `id`. Vazio quando ela não existe. */
+export function categoryTrail<T extends CategoryNode>(categories: T[], id: string | null): T[] {
+  const trail: T[] = [];
+  let current = categories.find((c) => c.id === id);
+  while (current && !trail.includes(current)) {
+    trail.unshift(current);
+    const parentId = current.parent_id;
+    current = categories.find((c) => c.id === parentId);
+  }
+  return trail;
+}
+
+/** Endereço (slugs) → pastas abertas; null quando alguma não existe. */
+export function resolveCategoryPath<T extends CategoryNode>(categories: T[], slugs: string[]): T[] | null {
+  const trail: T[] = [];
+  for (const slug of slugs) {
+    const parentId = trail.at(-1)?.id ?? null;
+    const next = categories.find((c) => c.parent_id === parentId && slugify(c.name) === slug);
+    if (!next) return null;
+    trail.push(next);
+  }
+  return trail;
+}
+
+/** A pasta e tudo que está dentro dela. */
+export function categoryBranch<T extends CategoryNode>(categories: T[], id: string): Set<string> {
+  return new Set(categories.filter((c) => categoryTrail(categories, c.id).some((t) => t.id === id)).map((c) => c.id));
+}
+
+/** Problema de gravar esta pasta entre as que já existem, ou null. */
+export function categoryProblem<T extends CategoryNode>(categories: T[], category: CategoryNode): string | null {
+  const slug = slugify(category.name);
+  if (!slug) return "Dê um nome com letras ou números pra categoria.";
+  if (category.parent_id && !categories.some((c) => c.id === category.parent_id)) return "A categoria de cima não existe mais.";
+  if (category.parent_id && categoryBranch(categories, category.id).has(category.parent_id)) return "Uma categoria não pode ficar dentro dela mesma.";
+  const twin = categories.some((c) => c.id !== category.id && c.parent_id === category.parent_id && slugify(c.name) === slug);
+  return twin ? "Já existe uma categoria com esse nome aqui." : null;
+}
+
+interface StoreCategoryNode {
+  id: number;
+  name: string;
+  parent: number;
+}
+
+/**
+ * Pasta de um produto da loja, que costuma ter várias categorias: vale a subcategoria de tipo (ex.: Para Dachs › Camisa),
+ * depois a de coleção e só então uma principal (Novidades, Bazar...).
+ */
+export function storeCategoryPath(own: number[], all: StoreCategoryNode[]): string[] {
+  const nodes = own.flatMap((id) => all.find((c) => c.id === id) ?? []);
+  const parentOf = (node: StoreCategoryNode) => all.find((c) => c.id === node.parent);
+  const children = nodes.filter(parentOf);
+  const chosen = children.find((c) => slugify(parentOf(c)?.name ?? "") !== "colecoes") ?? children[0] ?? nodes[0];
+  if (!chosen) return [];
+  const parent = parentOf(chosen);
+  return parent ? [parent.name, chosen.name] : [chosen.name];
+}
+
 // ── Calculadora de preços (admin) ──
 
 /** Valores em R$ por peça/pedido/mês e percentuais em % (ex.: 6 = 6%). */
@@ -195,11 +280,11 @@ export interface PricingInputs {
   fabricPaid: number;       // valor pago no tecido (rolo/corte)
   fabricMeters: number;     // metros comprados por esse valor
   fabricPerPiece: number;   // metros de tecido gastos em uma peça
-  productCost: number;      // costura / confecção por peça
+  productCost: number;      // costura por peça
   materialsCost: number;    // aviamentos, estampa, bordado
   packagingCost: number;    // embalagem, tag, mimo
   inboundFreight: number;   // frete de compra rateado por peça
-  otherCost: number;
+  otherCost: number;        // corte por peça
   lossPct: number;          // perdas e defeitos, sobre o custo da peça
   fixedMonthly: number;     // custos fixos do mês
   unitsPerMonth: number;    // peças vendidas por mês (rateio dos fixos)
@@ -291,7 +376,7 @@ export function analyzePrice(i: PricingInputs, price: number): PricingAnalysis {
     markup: f.unitCost > 0 ? price / f.unitCost : 0,
     breakEvenUnits: num(i.fixedMonthly) > 0 && contribution > 0 ? Math.ceil(num(i.fixedMonthly) / contribution) : null,
     breakdown: [
-      { key: "piece", label: "Tecido, costura e materiais", value: f.pieceCost },
+      { key: "piece", label: "Tecido, mão de obra e materiais", value: f.pieceCost },
       { key: "loss", label: "Perdas e defeitos", value: f.loss },
       { key: "fixed", label: "Custos fixos rateados", value: f.fixedPerUnit },
       { key: "order", label: "Frete e taxa por pedido", value: f.perOrder },

@@ -3,11 +3,11 @@ export interface PricingPiece {
   id: string; // uuid
   name: string;
   collection: string; // ex.: "Verão 2026"; '' = sem coleção
-  product_cost: number; // numeric(12,2)
+  product_cost: number; // numeric(12,2), costura por peça
   materials_cost: number;
   packaging_cost: number;
   inbound_freight: number;
-  other_cost: number;
+  other_cost: number; // corte por peça
   loss_pct: number; // numeric(6,2)
   fixed_monthly: number;
   units_per_month: number;
@@ -26,6 +26,18 @@ export interface PricingPiece {
   commission_pct: number;
   margin_pct: number;
   round_90: boolean;
+  sale_price: number; // numeric(12,2), preço praticado na loja; 0 = não informado
+  category_id: string | null; // uuid → pricing_categories.id; null = fora das pastas
+  nuvemshop_ids: number[]; // bigint[], produtos da loja que esta roupa representa
+  created_at: string; // timestamptz
+  updated_at: string; // timestamptz
+}
+
+/** Row of `pricing_categories`: uma pasta de roupas. Mirrors the DB schema. */
+export interface PricingCategory {
+  id: string; // uuid
+  parent_id: string | null; // uuid → pricing_categories.id; null = pasta principal
+  name: string;
   created_at: string; // timestamptz
   updated_at: string; // timestamptz
 }
@@ -56,6 +68,18 @@ export type PricingPieceWithFabrics = PricingPiece & { pricing_piece_fabrics: Pr
 export interface SavePricingPieceBody {
   piece: Omit<PricingPiece, "created_at" | "updated_at">;
   fabrics: Omit<PricingPieceFabric, "piece_id">[];
+}
+
+export type SavePricingCategoryBody = Omit<PricingCategory, "created_at" | "updated_at">;
+
+/** Produto da Nuvemshop na tela de importar. */
+export interface StoreProduct {
+  id: number;
+  name: string;
+  price: number; // R$, preço cheio
+  published: boolean;
+  image_url: string | null;
+  category_path: string[]; // pastas da loja, da principal até a do produto
 }
 
 export type SavePricingFabricBody = Omit<PricingFabric, "created_at" | "updated_at">;

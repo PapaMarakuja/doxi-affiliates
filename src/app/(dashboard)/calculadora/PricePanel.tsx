@@ -28,13 +28,11 @@ interface PricePanelProps {
   onChange: (patch: Partial<PieceDraft>) => void;
 }
 
-/** Preço sugerido, lucro e a composição do preço de uma roupa. */
+/** Preço de venda (ou o sugerido, enquanto não tem), lucro e a composição do preço de uma roupa. */
 export function PricePanel({ piece, fabrics, onChange }: PricePanelProps) {
-  const { average, priced, pending, raw, suggested, minimum, hasCost } = pricePiece(piece, fabrics);
+  const { average, priced, pending, raw, suggested, salePrice, price, minimum, hasCost } = pricePiece(piece, fabrics);
   const margin = toNumber(piece.margin);
-  const typedPrice = toNumber(piece.testPrice);
-  const priceInUse = typedPrice > 0 ? typedPrice : suggested;
-  const analysis = priceInUse ? analyzePrice(average, priceInUse) : null;
+  const analysis = price ? analyzePrice(average, price) : null;
 
   return (
     <div className="flex flex-col gap-6 tabular-nums lg:sticky lg:top-6">
@@ -49,12 +47,12 @@ export function PricePanel({ piece, fabrics, onChange }: PricePanelProps) {
             suffix={<UnitTag unit="%" />}
           />
           <Input
-            id="calc-test-price"
-            label="Testar um preço"
+            id="calc-sale-price"
+            label="Preço de venda"
             inputMode="decimal"
             placeholder="opcional"
-            value={piece.testPrice}
-            onChange={(e) => onChange({ testPrice: e.target.value })}
+            value={piece.salePrice}
+            onChange={(e) => onChange({ salePrice: e.target.value })}
             icon={<UnitTag unit="R$" />}
           />
         </div>
@@ -62,22 +60,30 @@ export function PricePanel({ piece, fabrics, onChange }: PricePanelProps) {
 
         <div className="mt-5 rounded-lg bg-soft p-4 text-center">
           <p className="text-xs font-semibold text-muted">
-            {typedPrice > 0
-              ? "Preço testado"
+            {salePrice > 0
+              ? "Preço de venda"
               : priced.length > 1
                 ? `Preço médio entre ${priced.length} tecidos`
                 : "Preço sugerido"}
           </p>
-          <p className="text-3xl font-extrabold text-main">{priceInUse ? formatCurrency(priceInUse) : "—"}</p>
-          {typedPrice <= 0 && raw !== null && piece.round90 && (
+          <p className="text-3xl font-extrabold text-main">{price ? formatCurrency(price) : "—"}</p>
+          {salePrice > 0 && suggested !== null && (
+            <p className="text-xs text-muted">
+              Pra ter {formatPct(margin)} de margem bastaria {formatCurrency(suggested)}
+            </p>
+          )}
+          {salePrice <= 0 && raw !== null && piece.round90 && (
             <p className="text-xs text-muted">sem arredondar: {formatCurrency(raw)}</p>
+          )}
+          {salePrice > 0 && !priced.length && (
+            <p className="mt-1 text-xs text-warning">Falta o gasto de tecido: o lucro real é menor que o mostrado.</p>
           )}
           {pending > 0 && priced.length > 0 && (
             <p className="mt-1 text-xs text-warning">
               {pending === 1 ? "1 tecido marcado está sem gasto e ficou" : `${pending} tecidos marcados estão sem gasto e ficaram`} fora da média.
             </p>
           )}
-          {raw === null && typedPrice <= 0 && (
+          {raw === null && salePrice <= 0 && (
             <p className="mt-1 text-xs text-danger">
               {hasCost
                 ? "Taxas, descontos e margem somam 100% ou mais: não existe preço que feche essa conta."
@@ -126,11 +132,11 @@ export function PricePanel({ piece, fabrics, onChange }: PricePanelProps) {
         )}
       </Card>
 
-      {priceInUse && priced.length > 1 && (
+      {price && priced.length > 1 && (
         <Card className="p-4 sm:p-5">
           <h3 className="text-sm font-bold text-main">Por tecido</h3>
           <p className="mb-3 text-xs text-muted">
-            O preço ideal de cada tecido e quanto cada um rende vendendo a {formatCurrency(priceInUse)}.
+            O preço ideal de cada tecido e quanto cada um rende vendendo a {formatCurrency(price)}.
           </p>
           <div className="mini-table-wrap">
             <table className="mini-table">
@@ -145,7 +151,7 @@ export function PricePanel({ piece, fabrics, onChange }: PricePanelProps) {
               <tbody>
                 {priced.map(({ fabric, inputs }) => {
                   const ideal = priceForMargin(inputs, margin);
-                  const atPrice = analyzePrice(inputs, priceInUse);
+                  const atPrice = analyzePrice(inputs, price);
                   return (
                     <tr key={fabric.id}>
                       <td className="font-semibold">{fabric.name}</td>

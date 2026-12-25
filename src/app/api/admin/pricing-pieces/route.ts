@@ -7,7 +7,7 @@ const NUMBER_FIELDS = [
   "product_cost", "materials_cost", "packaging_cost", "inbound_freight", "other_cost", "loss_pct",
   "fixed_monthly", "units_per_month", "shipping_subsidy", "order_fixed_fee", "items_per_order",
   "tax_pct", "payment_pct", "installment_pct", "platform_pct", "marketing_pct", "returns_pct",
-  "promo_pct", "affiliate_share_pct", "coupon_pct", "commission_pct", "margin_pct",
+  "promo_pct", "affiliate_share_pct", "coupon_pct", "commission_pct", "margin_pct", "sale_price",
 ] as const;
 
 /** Valida o corpo do POST; devolve a mensagem de erro ou null. */
@@ -19,6 +19,10 @@ function invalidBody(body: SavePricingPieceBody | null): string | null {
   if (typeof piece.collection !== "string" || piece.collection.length > 80) return "Coleção inválida.";
   if (typeof piece.round_90 !== "boolean") return "Arredondamento inválido.";
   if (!NUMBER_FIELDS.every((field) => validNumber(piece[field]))) return "Algum valor da peça está inválido.";
+  if (piece.category_id !== null && !UUID_RE.test(String(piece.category_id))) return "Categoria inválida.";
+  if (!Array.isArray(piece.nuvemshop_ids) || piece.nuvemshop_ids.length > 100 || !piece.nuvemshop_ids.every((id) => Number.isSafeInteger(id) && id > 0)) {
+    return "Produto da loja inválido.";
+  }
   if (!Array.isArray(fabrics) || fabrics.length > 50) return "Lista de tecidos inválida.";
   const fabricOk = (f: SavePricingPieceBody["fabrics"][number]) => UUID_RE.test(String(f?.fabric_id)) && validNumber(f.meters_per_piece);
   if (!fabrics.every(fabricOk)) return "Algum tecido está inválido.";

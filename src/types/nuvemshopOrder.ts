@@ -47,6 +47,23 @@ export interface NuvemshopProductVariants {
   variants: { values: Record<string, string>[] }[];
 }
 
+/** Categoria da loja (GET /categories); parent 0 = principal. */
+export interface NuvemshopCategory {
+  id: number;
+  name: Record<string, string>;
+  parent: number;
+}
+
+/** GET /products com os campos usados na importação da calculadora. */
+export interface NuvemshopCatalogProduct {
+  id: number;
+  name: Record<string, string>;
+  published: boolean;
+  images: { src: string }[];
+  categories: NuvemshopCategory[];
+  variants: { price: string | null }[];
+}
+
 /** Shape esperado da entidade "Order" na API da Nuvemshop. */
 export interface NuvemshopOrder {
   id: number;
