@@ -10,13 +10,6 @@ const load = (file) => {
   return import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 };
 const { summarizeCashback } = await load("./cashback.ts");
-const { calculateOrderCommission } = await load("./utils.ts");
-
-test("compra de 100 com 10 de cupom e 10 de cashback: comissão sobre os 80 pagos", () => {
-  const order = { total_amount: 100 - 10 - 10 + 20, shipping_cost: 20 }; // o total da loja já vem sem os descontos
-  assert.equal(calculateOrderCommission(order, 5), 4);
-  assert.equal(calculateOrderCommission(order, 10), 8);
-});
 
 test("resumo do cashback por pedido", () => {
   const map = summarizeCashback(

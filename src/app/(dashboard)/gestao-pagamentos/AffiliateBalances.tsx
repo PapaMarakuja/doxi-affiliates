@@ -6,7 +6,7 @@ import { Card } from "@/src/components/ui/Card";
 import { MetricCard } from "@/src/components/ui/MetricCard";
 import { Table, type Column } from "@/src/components/ui/Table";
 import { useToast } from "@/src/contexts/ToastContext";
-import type { AffiliateBalance } from "@/src/lib/affiliateBalance";
+import type { AffiliateBalance } from "@/src/lib/commission";
 import { formatCurrency } from "@/src/lib/utils";
 
 /** Valor com uma linha pequena por detalhe. */

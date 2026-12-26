@@ -1,6 +1,8 @@
 import { getAuthenticatedAffiliate } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { calculateOrderCommission, getAffiliateDataStartDate, getOrderItemName, isCommissionReleased } from "@/src/lib/utils";
+import { getAffiliateDataStartDate, getOrderItemName } from "@/src/lib/utils";
+import { sumCommissions } from "@/src/lib/commission";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 import type { OrderWithItems } from "@/src/types/orders";
 import { selectAll } from "@/src/lib/supabase/selectAll";
 import { CashbackRepository } from "@/src/repositories/cashback.repository";
@@ -70,34 +72,22 @@ export async function GET(request: Request) {
     }
 
     const cashback = await new CashbackRepository().getByOrders((ordersData || []).map((o) => o.external_order_id));
-    const rate = affiliate.commission_rate ?? 0;
+    const commissions = await new CommissionRepository().getCommissions(affiliate.id);
+    const byOrder = new Map(commissions.map((c) => [c.order_id, c]));
     const now = new Date();
-
-    let totalCommissions = 0;
-    let pendingCommissions = 0;
-    let totalConversions = 0;
+    const totals = sumCommissions(commissions, now);
 
     // Without generated DB types, supabase-js types the many-to-one `products` embed as an array (it is an object at runtime).
     const sales = ((ordersData || []) as unknown as OrderWithItems[]).map((o) => {
-      const commission = calculateOrderCommission(o, rate);
-
-      const isPaid = o.financial_status === "paid";
-      const isLiberated = isPaid && isCommissionReleased(o.created_at, now);
+      const source = byOrder.get(o.id);
+      const isLiberated = o.financial_status === "paid" && !!source && new Date(source.releases_at) <= now;
       // Sync maps "cancelled before payment" to unpaid; show it as cancelled with no earnings instead of "Aguardando Pagamento".
       const isCancelledUnpaid = !!o.cancelled_at && o.financial_status === "unpaid";
-
-      if (isPaid) {
-        totalConversions += 1;
-        totalCommissions += commission;
-        if (!isLiberated) {
-          pendingCommissions += commission;
-        }
-      }
 
       return {
         id: o.external_order_id || o.id,
         created_at: o.created_at,
-        commission: isCancelledUnpaid || o.financial_status === "refunded" ? 0 : parseFloat(commission.toFixed(2)),
+        commission: isCancelledUnpaid || o.financial_status === "refunded" ? 0 : parseFloat((source?.commission ?? 0).toFixed(2)),
         status: isCancelledUnpaid ? "voided" : o.financial_status,
         isLiberated,
         // Só o usado: o que o cliente ganhou ou avaliou fica entre ele e a loja
@@ -113,9 +103,9 @@ export async function GET(request: Request) {
       data: {
         sales,
         stats: {
-          totalCommissions: parseFloat(totalCommissions.toFixed(2)),
-          pendingCommissions: parseFloat(pendingCommissions.toFixed(2)),
-          totalConversions,
+          totalCommissions: totals.total,
+          pendingCommissions: totals.pending,
+          totalConversions: sales.filter((sale) => sale.status === "paid").length,
         },
       },
     });

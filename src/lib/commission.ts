@@ -1,37 +1,10 @@
-import type { WithdrawalOverview } from "@/src/types";
+import type { OrderCommission, WithdrawalOverview } from "@/src/types";
 
-/** Virada do sistema antigo pros saques. Espelha _withdrawals_cutover() no banco. */
-export const WITHDRAWALS_CUTOVER = new Date("2026-12-01T00:00:00-03:00");
-
-export interface Payment {
-  affiliate_id: string | null;
-  amount: number;
-}
-
-export interface EarnedCommission {
-  total: number;
-  beforeCutover: number;
-}
-
-const sumByAffiliate = (payments: Payment[]): Map<string, number> => {
-  const totals = new Map<string, number>();
-  for (const { affiliate_id, amount } of payments) {
-    if (affiliate_id) totals.set(affiliate_id, (totals.get(affiliate_id) ?? 0) + Number(amount));
-  }
-  return totals;
-};
-
-/**
- * Quanto das comissões já foi pago. Igual ao saldo no banco: pagamento antigo só cobre comissão de antes da
- * virada, então o que passou disso não esconde comissão nova nem o que se deve a outro afiliado.
- */
-export function sumPaidCommissions(earned: Map<string, EarnedCommission>, payments: { withdrawals: Payment[]; legacy: Payment[] }): number {
-  const withdrawn = sumByAffiliate(payments.withdrawals);
-  const legacy = sumByAffiliate(payments.legacy);
-  return [...earned].reduce((sum, [id, { total, beforeCutover }]) => {
-    const paid = Math.min(beforeCutover, legacy.get(id) ?? 0) + (withdrawn.get(id) ?? 0);
-    return sum + Math.min(total, paid);
-  }, 0);
+/** Soma das vendas pagas. `pending` é a parte ainda na garantia, que pode ser reembolsada. Sem arredondar: quem mostra arredonda. */
+export function sumCommissions(rows: OrderCommission[], now: Date = new Date()): { total: number; pending: number } {
+  const paid = rows.filter((row) => row.financial_status === "paid");
+  const sum = (list: OrderCommission[]) => list.reduce((acc, row) => acc + row.commission, 0);
+  return { total: sum(paid), pending: sum(paid.filter((row) => new Date(row.releases_at) > now)) };
 }
 
 export interface AffiliateBalance {
@@ -56,7 +29,7 @@ export interface AffiliateBalance {
 
 type OverviewTotals = Pick<WithdrawalOverview, "liberated" | "toRelease" | "bonusCash" | "legacyDeducted" | "withdrawn" | "available">;
 
-const round = (value: number) => Math.round(value * 100) / 100;
+const round = (value: number): number => Math.round(value * 100) / 100;
 
 /** Saldo de um afiliado a partir da conta do banco, a mesma que ele vê em Pagamentos. */
 export function getAffiliateBalance(

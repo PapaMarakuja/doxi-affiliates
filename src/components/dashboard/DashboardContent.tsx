@@ -166,11 +166,14 @@ export default function DashboardContent() {
       id: 'total-commissions',
       label: 'Comissões Totais',
       icon: faCoins,
-      value: dashData ? formatCurrency(dashData.stats.totalCommissions) : '—',
+      value: dashData ? formatCurrency(dashData.stats.commissionsPaid + dashData.stats.commissionsPending) : '—',
       hint: dashData && (
         <dl className='stat-card-split'>
-          <div><dt>Pago</dt><dd>{formatCurrency(dashData.stats.totalCommissionsPaid)}</dd></div>
-          <div><dt>Pendente</dt><dd>{formatCurrency(dashData.stats.totalCommissions - dashData.stats.totalCommissionsPaid)}</dd></div>
+          <div><dt>Pago</dt><dd>{formatCurrency(dashData.stats.commissionsPaid)}</dd></div>
+          <div><dt>Pendente</dt><dd>{formatCurrency(dashData.stats.commissionsPending)}</dd></div>
+          {dashData.stats.commissionsBonus > 0 && (
+            <div><dt>Inclui bônus</dt><dd>{formatCurrency(dashData.stats.commissionsBonus)}</dd></div>
+          )}
         </dl>
       ),
       tone: 'green',

@@ -14,6 +14,4 @@ export interface Payout {
 export interface PayoutSummary {
   total_paid: number;
   total_pending: number;
-  pending_commission: number;
-  pending_achievements: number;
 }

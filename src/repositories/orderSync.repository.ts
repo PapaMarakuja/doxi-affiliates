@@ -1,7 +1,6 @@
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/src/lib/supabase/server";
 import type { Orders, SyncState, Coupon, Affiliate, OrderSource, OrderItem, Product } from "@/src/types";
 import { selectAll } from "@/src/lib/supabase/selectAll";
-import type { Payment } from "@/src/lib/affiliateBalance";
 
 export type OrderItemInsert = Pick<
   OrderItem,
@@ -189,33 +188,11 @@ export class OrderSyncRepository {
     return (data as Coupon[]) ?? [];
   }
 
-  async getAllAffiliates(): Promise<Pick<Affiliate, "id" | "commission_rate" | "created_at">[]> {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.from("affiliates").select(this.affiliateFields);
-    if (error) return [];
-    return (data ?? []) as Pick<Affiliate, "id" | "commission_rate" | "created_at">[];
-  }
-
   async getAffiliateById(affiliateId: string): Promise<Pick<Affiliate, "id" | "commission_rate" | "created_at">[]> {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.from("affiliates").select(this.affiliateFields).eq("id", affiliateId);
     if (error) return [];
     return (data ?? []) as Pick<Affiliate, "id" | "commission_rate" | "created_at">[];
-  }
-
-  /** Tudo que já foi pago: saques e pagamentos antigos. Falha em vez de devolver vazio, que apareceria como "nada pago". */
-  async getPaidPayments(affiliateId?: string): Promise<{ withdrawals: Payment[]; legacy: Payment[] }> {
-    const supabase = await createSupabaseServerClient();
-    const read = (table: "withdrawals" | "payouts") =>
-      selectAll<Payment>((from, to) => {
-        let query = supabase.from(table).select("affiliate_id, amount").eq("status", "paid");
-        if (affiliateId) query = query.eq("affiliate_id", affiliateId);
-        return query.order("id").range(from, to);
-      });
-    const [withdrawals, legacy] = await Promise.all([read("withdrawals"), read("payouts")]);
-    const error = withdrawals.error ?? legacy.error;
-    if (error) throw new Error(`Falha ao buscar pagamentos: ${error}`);
-    return { withdrawals: withdrawals.data, legacy: legacy.data };
   }
 
   async getSyncState(source: OrderSource): Promise<SyncState | null> {

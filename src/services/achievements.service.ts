@@ -8,8 +8,7 @@ import type {
   AffiliateAchievementWithAffiliate,
 } from "@/src/types/achievements";
 import { getCycleStart, getLastMonth, getProgress, hideSecrets, type PaidSale } from "@/src/lib/achievements/progress";
-import { calculateOrderCommission, getAffiliateDataStartDate } from "@/src/lib/utils";
-import { selectAll } from "@/src/lib/supabase/selectAll";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 
 type ClaimByAchievementInput = {
   affiliateId: string;
@@ -234,56 +233,12 @@ export class AchievementsService {
   }
 
   private async getPaidSales(affiliateId: string): Promise<ApiResponse<PaidSale[]>> {
-    const supabase = await createSupabaseServerClient();
-    const base = await this.getAffiliateBaseInfo(affiliateId);
-    if (base.error) return { data: null, error: base.error };
-    if (!base.data) return { data: null, error: "Afiliado não encontrado." };
-
-    const { data: coupons, error: couponError } = await supabase.from("coupons").select("id").eq("affiliate_id", affiliateId);
-    if (couponError) return { data: null, error: couponError.message };
-
-    const couponIds = (coupons ?? []).map((coupon) => coupon.id);
-    if (!couponIds.length) return { data: [], error: null };
-
-    const startDate = getAffiliateDataStartDate(base.data.created_at);
-    const { data: orders, error: orderError } = await selectAll((from, to) => {
-      let query = supabase
-        .from("orders")
-        .select("created_at, financial_status, total_amount, total_discounts, shipping_cost")
-        .in("coupon_id", couponIds)
-        .eq("financial_status", "paid");
-      if (startDate) query = query.gte("created_at", startDate);
-      return query.order("id").range(from, to);
-    });
-    if (orderError) return { data: null, error: orderError };
-
-    const rate = Number(base.data.commission_rate ?? 0);
-    return {
-      data: orders.map((order) => ({ created_at: order.created_at, commission: calculateOrderCommission(order, rate) })),
-      error: null,
-    };
-  }
-
-  private async getAffiliateBaseInfo(
-    affiliateId: string
-  ): Promise<ApiResponse<{ commission_rate: number | null; created_at: string } | null>> {
-    const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("affiliates")
-      .select("commission_rate, created_at")
-      .eq("id", affiliateId)
-      .maybeSingle();
-
-    if (error) return { data: null, error: error.message };
-    return {
-      data: data
-        ? {
-          commission_rate: data.commission_rate,
-          created_at: data.created_at,
-        }
-        : null,
-      error: null,
-    };
+    try {
+      const commissions = await new CommissionRepository().getCommissions(affiliateId);
+      return { data: commissions.filter((c) => c.financial_status === "paid"), error: null };
+    } catch (err) {
+      return { data: null, error: err instanceof Error ? err.message : "Erro ao carregar as vendas." };
+    }
   }
 
   private async createAndClaimAchievement(params: {

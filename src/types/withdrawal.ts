@@ -29,6 +29,16 @@ export interface WithdrawalOrder {
   commission: number;
 }
 
+// Row of rpc get_commissions (not a table)
+export interface OrderCommission {
+  order_id: string;
+  affiliate_id: string;
+  created_at: string;
+  financial_status: string;
+  commission: number;
+  releases_at: string;
+}
+
 // Return of rpc get_withdrawal_overview (not a table)
 export interface WithdrawalOverview {
   liberated: number;

@@ -1,7 +1,6 @@
 import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { calculateOrderCommission } from "@/src/lib/utils";
-import type { WithdrawalOverview } from "@/src/types";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 import { selectAll } from "@/src/lib/supabase/selectAll";
 
 const INACTIVE_DAYS = 30;
@@ -35,18 +34,21 @@ export async function GET() {
 
   try {
     const supabase = await createSupabaseServerClient();
-    const [affiliatesRes, ordersRes, withdrawalsRes] = await Promise.all([
-      supabase.from("affiliates").select("id, name, commission_rate"),
+    const commissionRepo = new CommissionRepository();
+    const [affiliatesRes, ordersRes, withdrawalsRes, commissions, balances] = await Promise.all([
+      supabase.from("affiliates").select("id, name"),
       selectAll((from, to) =>
         supabase
           .from("orders")
-          .select("affiliate_id, total_amount, shipping_cost, created_at")
+          .select("id, affiliate_id, total_amount, shipping_cost, created_at")
           .eq("financial_status", "paid")
           .not("affiliate_id", "is", null)
           .order("id")
           .range(from, to)
       ),
       supabase.from("withdrawals").select("amount").eq("status", "requested"),
+      commissionRepo.getCommissions(),
+      commissionRepo.getBalances(),
     ]);
     const failed = affiliatesRes.error?.message ?? ordersRes.error ?? withdrawalsRes.error?.message;
     if (failed) return Response.json({ error: failed }, { status: 500 });
@@ -59,7 +61,7 @@ export async function GET() {
 
     const perAffiliate = new Map<string, { sales: number; revenue: number; commission: number; lastSale: number }>();
     for (const aff of affiliates) perAffiliate.set(aff.id, { sales: 0, revenue: 0, commission: 0, lastSale: 0 });
-    const rateOf = new Map(affiliates.map((a) => [a.id, Number(a.commission_rate ?? 0)]));
+    const commissionByOrder = new Map(commissions.map((c) => [c.order_id, c.commission]));
 
     for (const order of orders) {
       const stats = order.affiliate_id ? perAffiliate.get(order.affiliate_id) : undefined;
@@ -69,7 +71,7 @@ export async function GET() {
       if (createdAt < monthStart.getTime()) continue;
       stats.sales += 1;
       stats.revenue += order.total_amount - (order.shipping_cost ?? 0);
-      stats.commission += calculateOrderCommission(order, rateOf.get(order.affiliate_id as string) ?? 0);
+      stats.commission += commissionByOrder.get(order.id) ?? 0;
     }
 
     const rows = affiliates.map((a) => ({ id: a.id, name: a.name, ...perAffiliate.get(a.id)! }));
@@ -77,11 +79,7 @@ export async function GET() {
     const revenue = rows.reduce((s, r) => s + r.revenue, 0);
     const commission = rows.reduce((s, r) => s + r.commission, 0);
 
-    // shortcut: 1 RPC por afiliado (poucos afiliados hoje); com centenas, trocar por uma RPC agregada no banco.
-    const overviews = await Promise.all(
-      affiliates.map((a) => supabase.rpc("get_withdrawal_overview", { p_affiliate_id: a.id }))
-    );
-    const available = overviews.reduce((sum, r) => sum + Math.max((r.data as WithdrawalOverview | null)?.available ?? 0, 0), 0);
+    const available = balances.reduce((sum, b) => sum + b.available, 0);
     const pending = withdrawalsRes.data ?? [];
 
     const round = (v: number) => Math.round(v * 100) / 100;

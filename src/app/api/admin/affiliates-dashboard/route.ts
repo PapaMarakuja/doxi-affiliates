@@ -1,8 +1,9 @@
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { AuthService } from "@/src/services/auth.service";
-import { getAffiliateDataStartDate, calculateOrderCommission } from "@/src/lib/utils";
+import { getAffiliateDataStartDate } from "@/src/lib/utils";
+import { sumCommissions } from "@/src/lib/commission";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 import type { AffiliateAchievement } from "@/src/types/achievements";
-import { selectAll } from "@/src/lib/supabase/selectAll";
 
 export async function GET(request: Request) {
   try {
@@ -19,24 +20,20 @@ export async function GET(request: Request) {
 
     const supabase = await createSupabaseServerClient();
 
+    const commissionRepo = new CommissionRepository();
     const [
       { data: affiliates },
       { data: affAchievements },
-      { data: payouts }
+      { data: payouts },
+      commissions,
+      balances
     ] = await Promise.all([
       supabase.from("affiliates").select("*"),
       supabase.from("affiliate_achievements").select("*, achievement_definitions(*)"),
-      supabase.from("payouts").select("*")
+      supabase.from("payouts").select("*"),
+      commissionRepo.getCommissions(),
+      commissionRepo.getBalances()
     ]);
-
-    const { data: allOrders, error: ordersError } = await selectAll((from, to) =>
-      supabase
-        .from("orders")
-        .select("id, affiliate_id, total_amount, total_discounts, shipping_cost, created_at, financial_status")
-        .order("id")
-        .range(from, to)
-    );
-    if (ordersError) throw new Error(ordersError);
 
     const startDate = new Date(year, month, 1);
     const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
@@ -59,10 +56,8 @@ export async function GET(request: Request) {
       const registrationStartDate = getAffiliateDataStartDate(affiliate.created_at) || new Date(0).toISOString();
       const regStartTime = new Date(registrationStartDate).getTime();
       
-      const affOrders = (allOrders || []).filter(o => 
-        o.affiliate_id === affiliate.id && 
-        new Date(o.created_at).getTime() >= regStartTime
-      );
+      const affOrders = commissions.filter(o => o.affiliate_id === affiliate.id && o.financial_status === "paid");
+      const balance = balances.find(b => b.id === affiliate.id);
       const affOrdersMonth = affOrders.filter(o => {
         const d = new Date(o.created_at);
         return d >= startDate && d <= endDate;
@@ -75,24 +70,10 @@ export async function GET(request: Request) {
       globalOrdersMonth += affOrdersMonth.length;
       globalPrevOrdersMonth += affOrdersPrevMonth.length;
 
-      // Base commission
-      let baseTotal = 0;
-      let baseMonth = 0;
-
-      affOrders.forEach(o => {
-        if (o.financial_status === "paid") {
-          const commission = calculateOrderCommission(o, rate);
-          baseTotal += commission;
-          
-          const d = new Date(o.created_at);
-          if (d >= startDate && d <= endDate) {
-            baseMonth += commission;
-          }
-        }
-      });
+      const baseTotal = balance?.commission ?? 0;
+      const baseMonth = sumCommissions(affOrdersMonth).total;
 
       // Achievements commission
-      let achievementsTotal = 0;
       let achievementsMonth = 0;
       let activeAchievementsMonthCount = 0;
 
@@ -137,8 +118,8 @@ export async function GET(request: Request) {
         return sum;
       };
 
-      achievementsTotal = processAchievements(myAchievements);
-      
+      const achievementsTotal = balance?.bonus ?? 0;
+
       const myAchievementsMonth = myAchievements.filter(a => {
         const d = new Date(a.unlocked_at);
         return d >= startDate && d <= endDate;
@@ -164,12 +145,8 @@ export async function GET(request: Request) {
 
       // Payouts
       const myPayouts = (payouts || []).filter(p => p.affiliate_id === affiliate.id);
-      const paidAndProcessing = myPayouts
-        .filter(p => p.status === 'paid' || p.status === 'pending')
-        .reduce((acc, p) => acc + Number(p.amount), 0);
-
       const totalCommissionAllTime = baseTotal + achievementsTotal;
-      const toPay = Math.max(0, totalCommissionAllTime - paidAndProcessing);
+      const toPay = balance?.pending ?? 0;
 
       globalPendingPayouts += toPay;
 

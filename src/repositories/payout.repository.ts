@@ -39,15 +39,9 @@ export class PayoutRepository {
       .filter(p => p.status === "pending")
       .reduce((sum, p) => sum + Number(p.amount), 0);
 
-    // Note: pending_commission and pending_achievements need a more complex calculation 
-    // involving orders and achievements. For simplicity in the summary card, 
-    // we'll return the total pending payouts for now, or 0 if they are not tracked separately here.
-    
     return {
       total_paid: totalPaid,
       total_pending: totalPending,
-      pending_commission: 0, // Will be filled by the API logic if needed
-      pending_achievements: 0  // Will be filled by the API logic if needed
     };
   }
 

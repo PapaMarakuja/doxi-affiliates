@@ -14,6 +14,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 - Utils: Centralize in `utils.ts`. Check existing first.
 - Modals: STRICTLY separate files for reuse.
 - Types: Entities in `type` folder MUST strictly reflect DB schema.
+- Commission/balance: ALWAYS read from `CommissionRepository` (rpc `get_commissions` / `get_withdrawal_overview`). NEVER compute rate × order in the app.
 - Data Flow: Supabase = Single Source of Truth. Shopify API ONLY for updating `orders`/`order_items` in Supabase.
 
 # Styling

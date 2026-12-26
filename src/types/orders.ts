@@ -25,10 +25,12 @@ export interface DashboardData {
   lastSyncedAt: string | null;
   stats: {
     activeCoupons: number;
-    totalCommissions: number;
     monthlyCommissions: number;
-    /** Parte das comissões já paga ao afiliado (saques pagos + pagamentos antigos). O resto está pendente. */
-    totalCommissionsPaid: number;
+    /** Comissões e bônus resgatados: pago + pendente = tudo que foi ganho. */
+    commissionsPaid: number;
+    commissionsPending: number;
+    /** Quanto desse total veio de bônus de conquista. */
+    commissionsBonus: number;
     /** Parte das comissões do mês ainda nos 7 dias de garantia (pode ser reembolsada). */
     monthlyCommissionsPending: number;
     totalRevenue: number;

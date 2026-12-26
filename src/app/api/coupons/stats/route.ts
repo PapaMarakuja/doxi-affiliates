@@ -1,6 +1,7 @@
 import { getAuthenticatedUser } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { calculateOrderCommission, isCommissionReleased } from "@/src/lib/utils";
+import { sumCommissions } from "@/src/lib/commission";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 import type { Coupon, Orders, Affiliate } from "@/src/types";
 import { selectAll } from "@/src/lib/supabase/selectAll";
 
@@ -93,7 +94,7 @@ export async function GET(req: Request) {
     const { data: orders, error: ordersError } = await selectAll((from, to) =>
       supabase
         .from("orders")
-        .select("coupon_id, coupon_code, total_amount, total_discounts, shipping_cost, financial_status, created_at")
+        .select("id, coupon_id, coupon_code, total_amount, total_discounts, shipping_cost, financial_status, created_at")
         .eq("financial_status", "paid")
         .order("id")
         .range(from, to)
@@ -105,8 +106,10 @@ export async function GET(req: Request) {
 
     const typedOrders = (orders ?? []) as Pick<
       Orders,
-      "coupon_id" | "coupon_code" | "total_amount" | "total_discounts" | "shipping_cost" | "financial_status" | "created_at"
+      "id" | "coupon_id" | "coupon_code" | "total_amount" | "total_discounts" | "shipping_cost" | "financial_status" | "created_at"
     >[];
+
+    const commissionByOrder = new Map((await new CommissionRepository().getCommissions()).map((c) => [c.order_id, c]));
 
     // Define o mês de referência
     const now = new Date();
@@ -158,7 +161,6 @@ export async function GET(req: Request) {
       const affiliate = coupon.affiliate_id
         ? affiliateMap.get(coupon.affiliate_id) ?? null
         : null;
-      const commissionRate = affiliate?.commission_rate ?? null;
 
       const totalUses = matchedOrders.length;
       const totalRevenue = matchedOrders.reduce((acc, o) => acc + (o.total_amount - (o.shipping_cost ?? 0)), 0);
@@ -166,10 +168,9 @@ export async function GET(req: Request) {
         (acc, o) => acc + (o.total_discounts ?? 0),
         0
       );
-      const totalCommission = matchedOrders.reduce(
-        (acc, o) => acc + calculateOrderCommission(o, commissionRate ?? 0),
-        0
-      );
+      const commissionOf = (list: typeof matchedOrders) =>
+        sumCommissions(list.flatMap((o) => commissionByOrder.get(o.id) ?? []), now);
+      const { total: totalCommission, pending: totalCommissionPending } = commissionOf(matchedOrders);
 
       const monthlyOrders = matchedOrders.filter(
         (o) => new Date(o.created_at) >= startOfMonth
@@ -183,10 +184,7 @@ export async function GET(req: Request) {
         (acc, o) => acc + (o.total_discounts ?? 0),
         0
       );
-      const monthlyCommission = monthlyOrders.reduce(
-        (acc, o) => acc + calculateOrderCommission(o, commissionRate ?? 0),
-        0
-      );
+      const { total: monthlyCommission, pending: monthlyCommissionPending } = commissionOf(monthlyOrders);
 
       grandTotalUses += totalUses;
       grandTotalRevenue += totalRevenue;
@@ -197,11 +195,6 @@ export async function GET(req: Request) {
       grandMonthlyDiscount += monthlyDiscount;
       grandMonthlyCommission += monthlyCommission;
 
-      // Parte ainda nos 7 dias de garantia (pode ser reembolsada).
-      const pendingOf = (list: typeof matchedOrders) =>
-        list.filter((o) => !isCommissionReleased(o.created_at, now)).reduce((acc, o) => acc + calculateOrderCommission(o, commissionRate ?? 0), 0);
-      const totalCommissionPending = pendingOf(matchedOrders);
-      const monthlyCommissionPending = pendingOf(monthlyOrders);
       grandTotalCommissionPending += totalCommissionPending;
       grandMonthlyCommissionPending += monthlyCommissionPending;
 

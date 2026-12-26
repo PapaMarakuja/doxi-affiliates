@@ -4,8 +4,9 @@ import type { IStoreService, NormalizedLineItem, NormalizedOrder } from "@/src/s
 import { OrderSyncRepository } from "@/src/repositories/orderSync.repository";
 import type { OrderItemInsert } from "@/src/repositories/orderSync.repository";
 import type { Orders, DashboardData, MonthlyChartPoint, DashboardSyncResult, StoreSyncResult, Coupon, OrderSource } from "@/src/types";
-import { calculateOrderCommission, getAffiliateDataStartDate, isCommissionReleased } from "@/src/lib/utils";
-import { sumPaidCommissions, WITHDRAWALS_CUTOVER, type EarnedCommission } from "@/src/lib/affiliateBalance";
+import { getAffiliateDataStartDate } from "@/src/lib/utils";
+import { sumCommissions, type AffiliateBalance } from "@/src/lib/commission";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 
 const SHOPIFY_SUNSET_DATE = process.env.SHOPIFY_SUNSET_DATE ?? "2026-09-30";
 
@@ -367,79 +368,29 @@ export class OrderSyncService {
     const lastSyncedAt = dates.length > 0 ? new Date(Math.max(...dates)).toISOString() : null;
 
     const affiliateRows = role === "affiliate" ? await this.repo.getAffiliateById(affiliateId!) : [];
-    const affiliateDataStartDate =
-      role === "affiliate" ? getAffiliateDataStartDate(affiliateRows[0]?.created_at) : null;
+    const affiliateDataStartDate = getAffiliateDataStartDate(affiliateRows[0]?.created_at);
+    const scope = role === "affiliate" ? affiliateId! : undefined;
+    const commissionRepo = new CommissionRepository();
 
-    const [orders, coupons, affiliates, paidPayments] =
-      role === "admin"
-        ? await Promise.all([
-            this.repo.getAllOrders(),
-            this.repo.getAllCoupons(),
-            this.repo.getAllAffiliates(),
-            this.repo.getPaidPayments(),
-          ])
-        : await Promise.all([
-            this.repo.getOrdersByCouponAffiliateId(affiliateId!, affiliateDataStartDate ?? undefined),
-            this.repo.getCouponsByAffiliateId(affiliateId!),
-            Promise.resolve(affiliateRows),
-            this.repo.getPaidPayments(affiliateId!),
-          ]);
+    const [orders, coupons, commissions, balances] = await Promise.all([
+      scope ? this.repo.getOrdersByCouponAffiliateId(scope, affiliateDataStartDate ?? undefined) : this.repo.getAllOrders(),
+      scope ? this.repo.getCouponsByAffiliateId(scope) : this.repo.getAllCoupons(),
+      commissionRepo.getCommissions(scope),
+      commissionRepo.getBalances(scope),
+    ]);
 
     const activeCoupons = coupons.filter((c) => c.active).length;
 
-    const affMetaMap = new Map<string, { commissionRate: number; createdAtMs: number | null }>(
-      affiliates.map((a) => {
-        const affiliateStartDate = getAffiliateDataStartDate(a.created_at);
-        const createdAtMs = affiliateStartDate ? new Date(affiliateStartDate).getTime() : Number.NaN;
-        return [a.id, { commissionRate: a.commission_rate ?? 0, createdAtMs: Number.isNaN(createdAtMs) ? null : createdAtMs }];
-      })
-    );
-
-    const couponAffiliateMap = new Map<string, string>(
-      coupons.filter((c) => c.affiliate_id).map((c) => [c.id, c.affiliate_id!])
-    );
-
-    const getAffiliateId = (o: Orders) =>
-      o.affiliate_id ?? (o.coupon_id ? couponAffiliateMap.get(o.coupon_id) : undefined);
-
-    const calcComm = (o: Orders) => {
-      const affId = getAffiliateId(o);
-      if (!affId) return 0;
-      const affiliateMeta = affMetaMap.get(affId);
-      if (!affiliateMeta) return 0;
-      if (affiliateMeta.commissionRate <= 0) return 0;
-
-      const orderCreatedAtMs = new Date(o.created_at).getTime();
-      if (Number.isNaN(orderCreatedAtMs)) return 0;
-      if (affiliateMeta.createdAtMs !== null && orderCreatedAtMs < affiliateMeta.createdAtMs) return 0;
-
-      return calculateOrderCommission(o, affiliateMeta.commissionRate);
-    };
-
     const paidOrders = orders.filter((o) => o.financial_status === "paid");
-
-    const earnedByAffiliate = new Map<string, EarnedCommission>();
-    for (const o of paidOrders) {
-      const affId = getAffiliateId(o);
-      if (!affId) continue;
-      const earned = earnedByAffiliate.get(affId) ?? { total: 0, beforeCutover: 0 };
-      const commission = calcComm(o);
-      earned.total += commission;
-      if (new Date(o.created_at) < WITHDRAWALS_CUTOVER) earned.beforeCutover += commission;
-      earnedByAffiliate.set(affId, earned);
-    }
-    const totalCommissions = [...earnedByAffiliate.values()].reduce((acc, earned) => acc + earned.total, 0);
-    const totalCommissionsPaid = sumPaidCommissions(earnedByAffiliate, paidPayments);
+    const commissionByOrder = new Map(commissions.map((c) => [c.order_id, c.commission]));
+    const calcComm = (o: Orders) => commissionByOrder.get(o.id) ?? 0;
     const totalRevenue = paidOrders.reduce((acc, o) => acc + (o.total_amount - (o.shipping_cost ?? 0)), 0);
 
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthlyPaid = paidOrders.filter((o) => new Date(o.created_at) >= startOfMonth);
-    const monthlyCommissions = monthlyPaid.reduce((acc, o) => acc + calcComm(o), 0);
-    // Ainda nos 7 dias de garantia: pode virar reembolso.
-    const pendingComm = (list: Orders[]) =>
-      list.filter((o) => !isCommissionReleased(o.created_at, now)).reduce((acc, o) => acc + calcComm(o), 0);
-    const monthlyCommissionsPending = pendingComm(monthlyPaid);
+    const monthlyCommissions = sumCommissions(commissions.filter((c) => new Date(c.created_at) >= startOfMonth), now);
+    const sumBalances = (pick: (balance: AffiliateBalance) => number) => balances.reduce((acc, b) => acc + pick(b), 0);
     const monthlyRevenue = monthlyPaid.reduce((acc, o) => acc + (o.total_amount - (o.shipping_cost ?? 0)), 0);
 
     const cancelledOrders = orders.filter((o) => o.cancelled_at !== null || o.financial_status === "refunded");
@@ -450,10 +401,12 @@ export class OrderSyncService {
       lastSyncedAt,
       stats: {
         activeCoupons,
-        totalCommissions: parseFloat(totalCommissions.toFixed(2)),
-        monthlyCommissions: parseFloat(monthlyCommissions.toFixed(2)),
-        totalCommissionsPaid: parseFloat(totalCommissionsPaid.toFixed(2)),
-        monthlyCommissionsPending: parseFloat(monthlyCommissionsPending.toFixed(2)),
+        // Pago acima do que a pessoa ganhou não entra: esconderia o que se deve aos outros
+        commissionsPaid: parseFloat(sumBalances((b) => b.paid - b.overpaid).toFixed(2)),
+        commissionsPending: parseFloat(sumBalances((b) => b.pending).toFixed(2)),
+        commissionsBonus: parseFloat(sumBalances((b) => b.bonus).toFixed(2)),
+        monthlyCommissions: monthlyCommissions.total,
+        monthlyCommissionsPending: monthlyCommissions.pending,
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         monthlyRevenue: parseFloat(monthlyRevenue.toFixed(2)),
         couponSales: paidOrders.length,

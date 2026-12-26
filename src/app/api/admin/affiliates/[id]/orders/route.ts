@@ -1,6 +1,7 @@
 import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
-import { getAffiliateDataStartDate, calculateOrderCommission, getOrderItemName } from "@/src/lib/utils";
+import { getAffiliateDataStartDate, getOrderItemName } from "@/src/lib/utils";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
 import type { OrderWithItems } from "@/src/types/orders";
 
 import { NextRequest } from "next/server";
@@ -76,12 +77,15 @@ export async function GET(
 
     if (error) throw new Error(error);
 
-    const cashback = await new CashbackRepository().getByOrders((orders || []).map((o) => o.external_order_id));
+    const [cashback, commissions] = await Promise.all([
+      new CashbackRepository().getByOrders((orders || []).map((o) => o.external_order_id)),
+      new CommissionRepository().getCommissions(affiliateId),
+    ]);
+    const commissionByOrder = new Map(commissions.map((c) => [c.order_id, c.commission]));
 
     // Without generated DB types, supabase-js types the many-to-one `products` embed as an array (it is an object at runtime).
     const result = ((orders || []) as unknown as OrderWithItems[]).map((o) => {
-      // Uses the centralized util function — BCC = total_amount - shipping_cost
-      const commission = calculateOrderCommission(o, rate);
+      const commission = commissionByOrder.get(o.id) ?? 0;
       const bcc = o.total_amount - (o.shipping_cost || 0);
 
       const items = o.order_items || [];

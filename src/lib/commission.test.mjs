@@ -9,20 +9,18 @@ const load = (file) => {
   const js = ts.transpileModule(code, { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText;
   return import("data:text/javascript;base64," + Buffer.from(js).toString("base64"));
 };
-const { sumPaidCommissions, getAffiliateBalance } = await load("./affiliateBalance.ts");
+const { sumCommissions, getAffiliateBalance } = await load("./commission.ts");
 
-test("comissão paga: pagamento antigo só cobre comissão de antes da virada", () => {
-  const earned = new Map([
-    ["a", { total: 100, beforeCutover: 100 }],
-    ["b", { total: 70, beforeCutover: 50 }],
-  ]);
-  const legacy = [
-    { affiliate_id: "a", amount: "15.50" },
-    { affiliate_id: "b", amount: 80 }, // 30 a mais: não come os 20 novos de "b" nem o que se deve a "a"
-    { affiliate_id: null, amount: 10 },
+test("soma: só venda paga, e a garantia termina na data de liberação", () => {
+  const row = (financial_status, commission, releases_at) => ({ financial_status, commission, releases_at });
+  const rows = [
+    row("paid", 6.5, "2026-12-10T12:00:00Z"),
+    row("paid", 10, "2026-12-20T12:00:00Z"),
+    row("refunded", 50, "2026-12-10T12:00:00Z"),
+    row("processing", 50, "2026-12-30T12:00:00Z"),
   ];
-  assert.equal(sumPaidCommissions(earned, { legacy, withdrawals: [] }), 65.5);
-  assert.equal(sumPaidCommissions(earned, { legacy, withdrawals: [{ affiliate_id: "b", amount: 20 }] }), 85.5);
+  assert.deepEqual(sumCommissions(rows, new Date("2026-12-15T12:00:00Z")), { total: 16.5, pending: 10 });
+  assert.deepEqual(sumCommissions(rows, new Date("2026-12-20T12:00:00Z")), { total: 16.5, pending: 0 });
 });
 
 const overview = { liberated: 0, toRelease: 0, bonusCash: 0, legacyDeducted: 0, withdrawn: 0, available: 0 };
