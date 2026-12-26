@@ -12,6 +12,7 @@ import { CouponLinkModal } from '@/src/components/ui/CouponLinkModal';
 import { CouponCreateModal } from '@/src/components/ui/CouponCreateModal';
 import { ProfileLinkModal } from '@/src/components/ui/ProfileLinkModal';
 import { AffiliateOrdersModal } from '@/src/components/ui/AffiliateOrdersModal';
+import { CommissionChangeModal, postCommissionRate } from '@/src/components/ui/CommissionChangeModal';
 import { AffiliateInviteModal, type AffiliateAccess } from '@/src/components/ui/AffiliateInviteModal';
 import { useToast } from '@/src/contexts/ToastContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -24,14 +25,15 @@ import {
   faUnlink,
   faSave,
   faArrowLeft,
+  faCalendarDay,
   faCopy,
   faTag,
   faReceipt,
   faMoneyBillTransfer,
   faPaperPlane,
 } from '@fortawesome/free-solid-svg-icons';
-import type { Affiliate, Coupon, ProfileWithEmail, PayoutMethod } from '@/src/types';
-import { returnRole } from '@/src/lib/utils';
+import type { Affiliate, AffiliateCommissionRate, Coupon, ProfileWithEmail, PayoutMethod } from '@/src/types';
+import { formatDate, formatNumber, getAffiliateDataStartDate, getErrorMessage, returnRole } from '@/src/lib/utils';
 import { useConfirmDialog } from '@/src/contexts/ConfirmDialogContext';
 import { maskPhone } from "@/src/lib/masks";
 import { Badge } from "@/src/components/ui/Badge";
@@ -58,6 +60,9 @@ export default function AfiliadoEditPage() {
 
   const [name, setName] = useState('');
   const [commissionRate, setCommissionRate] = useState<string>('');
+  const [savedAffiliate, setSavedAffiliate] = useState<Affiliate | null>(null);
+  const [nextRate, setNextRate] = useState<Pick<AffiliateCommissionRate, 'starts_on' | 'rate'> | null>(null);
+  const [showCommissionModal, setShowCommissionModal] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [linkedProfile, setLinkedProfile] = useState<ProfileWithEmail | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -94,8 +99,10 @@ export default function AfiliadoEditPage() {
       if (!res.ok) throw new Error('Erro ao buscar afiliado');
       const result = await res.json();
 
-      const { affiliate, coupons, profile } = result.data;
+      const { affiliate, coupons, profile, nextRate } = result.data;
+      setNextRate(nextRate ?? null);
       if (affiliate) {
+        setSavedAffiliate(affiliate);
         setName(affiliate.name || '');
         setCommissionRate(affiliate.commission_rate?.toString() || '');
         setProfileId(affiliate.profile_id || null);
@@ -198,7 +205,39 @@ export default function AfiliadoEditPage() {
     }
   };
 
-  const handleSave = async (redirectAfterCreate: boolean = false) => {
+  const savedRate = savedAffiliate?.commission_rate ?? 0;
+
+  const handleSave = () => {
+    const payload = getValidatedPayload();
+    if (!payload) return;
+    // Mudou a %: antes de salvar, pergunta a partir de quando ela vale
+    if (savedAffiliate && (payload.commission_rate ?? 0) !== savedRate) {
+      setShowCommissionModal(true);
+      return;
+    }
+    saveAffiliate(true);
+  };
+
+  const handleCancelNextRate = async () => {
+    if (!currentAffiliateId || !nextRate) return;
+    const confirmed = await confirm({
+      title: 'Cancelar mudança marcada',
+      message: `A comissão continua em ${formatNumber(savedRate)}% e não muda mais para ${formatNumber(nextRate.rate)}% em ${formatDate(nextRate.starts_on)}.`,
+      confirmText: 'Cancelar mudança',
+      cancelText: 'Voltar',
+      type: 'warning',
+    });
+    if (!confirmed) return;
+    try {
+      await postCommissionRate(currentAffiliateId, { rate: savedRate, starts_on: nextRate.starts_on, preview: false });
+      setNextRate(null);
+      addToast({ message: 'Mudança cancelada.', type: 'success' });
+    } catch (error) {
+      addToast({ message: getErrorMessage(error, 'Erro ao cancelar a mudança.'), type: 'error' });
+    }
+  };
+
+  const saveAffiliate = async (redirectAfterCreate: boolean) => {
     const payload = getValidatedPayload();
     if (!payload) return;
 
@@ -215,7 +254,8 @@ export default function AfiliadoEditPage() {
         res = await fetch(`/api/affiliates/${currentAffiliateId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          // A % só muda pela CommissionChangeModal, com data
+          body: JSON.stringify({ ...payload, commission_rate: undefined }),
         });
       }
       if (!res.ok) {
@@ -537,6 +577,17 @@ export default function AfiliadoEditPage() {
                 disabled={loadingAffiliate}
                 suffix={<span className="text-sm text-muted">%</span>}
               />
+              {nextRate && (
+                <p className="field-note">
+                  <FontAwesomeIcon icon={faCalendarDay} />
+                  <span>
+                    Muda para {formatNumber(nextRate.rate)}% em {formatDate(nextRate.starts_on)}.{' '}
+                    <button type="button" className="font-semibold text-brand underline" onClick={handleCancelNextRate}>
+                      Cancelar mudança
+                    </button>
+                  </span>
+                </p>
+              )}
             </div>
             <div className='form-col-4'>
               <Input
@@ -652,7 +703,7 @@ export default function AfiliadoEditPage() {
         <hr className="ui-divider my-8" />
 
         <div className="mt-3 flex flex-wrap gap-3">
-          <Button onClick={() => handleSave(true)} disabled={saving} className="w-auto gap-2 px-6">
+          <Button onClick={handleSave} disabled={saving} className="w-auto gap-2 px-6">
             <FontAwesomeIcon icon={faSave} />
             {saving
               ? 'Salvando...'
@@ -674,6 +725,22 @@ export default function AfiliadoEditPage() {
       </Card>
 
       {/* Modals */}
+      {savedAffiliate && (
+        <CommissionChangeModal
+          isOpen={showCommissionModal}
+          onClose={() => setShowCommissionModal(false)}
+          affiliateId={savedAffiliate.id}
+          affiliateName={name}
+          currentRate={savedRate}
+          newRate={Number(commissionRate) || 0}
+          minDate={(getAffiliateDataStartDate(savedAffiliate.created_at) ?? savedAffiliate.created_at).slice(0, 10)}
+          onSaved={() => {
+            setShowCommissionModal(false);
+            saveAffiliate(true);
+          }}
+        />
+      )}
+
       {currentAffiliateId && (
         <CouponLinkModal
           isOpen={showLinkCouponModal}

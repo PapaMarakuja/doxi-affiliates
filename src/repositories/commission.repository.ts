@@ -1,7 +1,8 @@
 import { createSupabaseServerClient } from "@/src/lib/supabase/server";
 import { selectAll } from "@/src/lib/supabase/selectAll";
 import { getAffiliateBalance, type AffiliateBalance } from "@/src/lib/commission";
-import type { OrderCommission, WithdrawalOverview } from "@/src/types";
+import { todayLocal } from "@/src/lib/utils";
+import type { AffiliateCommissionRate, CommissionRateChange, OrderCommission, WithdrawalOverview } from "@/src/types";
 
 interface Payment {
   affiliate_id: string | null;
@@ -54,6 +55,31 @@ export class CommissionRepository {
         });
       })
     );
+  }
+
+  /** Muda a % a partir de um dia (YYYY-MM-DD). Com `preview`, só calcula o efeito e não grava. */
+  async setRate(affiliateId: string, rate: number, startsOn: string, preview: boolean): Promise<CommissionRateChange> {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase.rpc("set_commission_rate", {
+      p_affiliate_id: affiliateId, p_rate: rate, p_starts_on: startsOn, p_preview: preview,
+    });
+    if (error) throw new Error(error.message);
+    return data as CommissionRateChange;
+  }
+
+  /** Próxima mudança de % já marcada, se houver (só admin). */
+  async getNextRate(affiliateId: string, currentRate: number): Promise<Pick<AffiliateCommissionRate, "starts_on" | "rate"> | null> {
+    const supabase = await createSupabaseServerClient();
+    const { data, error } = await supabase
+      .from("affiliate_commission_rates")
+      .select("starts_on, rate")
+      .eq("affiliate_id", affiliateId)
+      .gt("starts_on", todayLocal())
+      .neq("rate", currentRate)
+      .order("starts_on")
+      .limit(1);
+    if (error) throw new Error(`Falha ao buscar a próxima comissão: ${error.message}`);
+    return data[0] ?? null;
   }
 
   /** O que já foi pago de verdade: saques e pagamentos antigos. */

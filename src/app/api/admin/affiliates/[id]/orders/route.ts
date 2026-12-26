@@ -81,11 +81,11 @@ export async function GET(
       new CashbackRepository().getByOrders((orders || []).map((o) => o.external_order_id)),
       new CommissionRepository().getCommissions(affiliateId),
     ]);
-    const commissionByOrder = new Map(commissions.map((c) => [c.order_id, c.commission]));
+    const commissionByOrder = new Map(commissions.map((c) => [c.order_id, c]));
 
     // Without generated DB types, supabase-js types the many-to-one `products` embed as an array (it is an object at runtime).
     const result = ((orders || []) as unknown as OrderWithItems[]).map((o) => {
-      const commission = commissionByOrder.get(o.id) ?? 0;
+      const commission = commissionByOrder.get(o.id)?.commission ?? 0;
       const bcc = o.total_amount - (o.shipping_cost || 0);
 
       const items = o.order_items || [];
@@ -108,6 +108,7 @@ export async function GET(
         cashback: cashback.get(String(o.external_order_id)) ?? NO_CASHBACK,
         bcc,
         commission: parseFloat(commission.toFixed(2)),
+        rate: commissionByOrder.get(o.id)?.rate ?? 0,
         items: items.map((item) => {
           // Distribute the order commission proportionally by item price share
           // item_commission = (item_total / items_price_sum) * order_commission

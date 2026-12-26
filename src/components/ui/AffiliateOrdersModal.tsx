@@ -36,6 +36,7 @@ interface AffiliateOrder {
   cashback: OrderCashback;
   bcc: number;
   commission: number;
+  rate: number;
   items: OrderItem[];
 }
 
@@ -253,7 +254,7 @@ export function AffiliateOrdersModal({
                     <div className="stat-tile stat-tile--compact stat-tile--success">
                       <p className="stat-tile-label">
                         <FontAwesomeIcon icon={faPercent} />{" "}
-                        {commissionRate}%
+                        {order.rate}%
                       </p>
                       <p className="stat-tile-value">
                         {formatCurrency(order.commission)}

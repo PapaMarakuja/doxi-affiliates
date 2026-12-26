@@ -1,5 +1,7 @@
 import { getAuthenticatedAdmin } from "@/src/lib/auth/session";
 import { AffiliateService } from "@/src/services/affiliate.service";
+import { CommissionRepository } from "@/src/repositories/commission.repository";
+import { getErrorMessage } from "@/src/lib/utils";
 import { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +30,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     profile = await repo.getProfileById(affiliate.profile_id);
   }
 
-  return Response.json({ data: { affiliate, coupons, profile } });
+  try {
+    const nextRate = await new CommissionRepository().getNextRate(id, affiliate.commission_rate ?? 0);
+    return Response.json({ data: { affiliate, coupons, profile, nextRate } });
+  } catch (error) {
+    console.error("Error loading affiliate:", error);
+    return Response.json({ error: getErrorMessage(error, "Erro ao carregar o afiliado") }, { status: 500 });
+  }
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {

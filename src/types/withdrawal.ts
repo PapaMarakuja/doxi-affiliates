@@ -37,6 +37,25 @@ export interface OrderCommission {
   financial_status: string;
   commission: number;
   releases_at: string;
+  /** % que valia no dia da venda. */
+  rate: number;
+}
+
+// Row of affiliate_commission_rates: a partir deste dia vale esta %
+export interface AffiliateCommissionRate {
+  affiliate_id: string;
+  starts_on: string;
+  rate: number;
+  created_at: string;
+}
+
+// Return of rpc set_commission_rate: efeito nas vendas pagas a partir da data
+export interface CommissionRateChange {
+  sales: number;
+  before: number;
+  after: number;
+  /** Mudanças dessa data em diante que deixam de valer. */
+  replaces: Pick<AffiliateCommissionRate, "starts_on" | "rate">[];
 }
 
 // Return of rpc get_withdrawal_overview (not a table)

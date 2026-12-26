@@ -11,7 +11,7 @@ import { Badge, BadgeTone } from "@/src/components/ui/Badge";
 import { MetricCard } from "@/src/components/ui/MetricCard";
 import { SegmentedControl, SegmentedOption } from "@/src/components/ui/SegmentedControl";
 import { useToast } from "@/src/contexts/ToastContext";
-import { formatCurrency, formatDate } from "@/src/lib/utils";
+import { formatCurrency, formatDate, todayLocal } from "@/src/lib/utils";
 import type { WithdrawalStatus } from "@/src/types";
 import type { AdminWithdrawal } from "@/src/app/api/admin/withdrawals/route";
 import { ResolveWithdrawalModal } from "./ResolveWithdrawalModal";
@@ -31,9 +31,6 @@ const STATUS_BADGE: Record<WithdrawalStatus, { label: string; tone: BadgeTone }>
   rejected: { label: "Recusado", tone: "danger" },
   cancelled: { label: "Cancelado pelo afiliado", tone: "neutral" },
 };
-
-// Data local (YYYY-MM-DD) para comparar com due_date.
-const todayLocal = () => new Date().toLocaleDateString("sv-SE");
 
 export function WithdrawalsQueue() {
   const [filter, setFilter] = useState<StatusFilter>("requested");

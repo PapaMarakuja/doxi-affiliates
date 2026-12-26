@@ -170,6 +170,9 @@ export const SUPPORT_TOPICS: string[] = ["Comissão e vendas", "Saques", "Cupom 
 /** Dias que uma inscrição já avisada fica guardada (LGPD). Precisa bater com purgeNotified(90) do doxi-notifyme. */
 export const RESTOCK_NOTIFIED_RETENTION_DAYS = 90;
 
+/** Hoje no fuso local, em YYYY-MM-DD: formato de <input type="date"> e das colunas date do banco. */
+export const todayLocal = (): string => new Date().toLocaleDateString("sv-SE");
+
 export function addDays(date: string | Date, days: number): Date {
   return new Date(new Date(date).getTime() + days * 86_400_000);
 }
