@@ -33,7 +33,7 @@ import {
   faPaperPlane,
 } from '@fortawesome/free-solid-svg-icons';
 import type { Affiliate, AffiliateCommissionRate, Coupon, ProfileWithEmail, PayoutMethod } from '@/src/types';
-import { formatDate, formatNumber, getAffiliateDataStartDate, getErrorMessage, returnRole } from '@/src/lib/utils';
+import { formatDate, formatNumber, getAffiliateDataStartDate, getErrorMessage, returnRole, todayLocal } from '@/src/lib/utils';
 import { useConfirmDialog } from '@/src/contexts/ConfirmDialogContext';
 import { maskPhone } from "@/src/lib/masks";
 import { Badge } from "@/src/components/ui/Badge";
@@ -63,6 +63,7 @@ export default function AfiliadoEditPage() {
   const [savedAffiliate, setSavedAffiliate] = useState<Affiliate | null>(null);
   const [nextRate, setNextRate] = useState<Pick<AffiliateCommissionRate, 'starts_on' | 'rate'> | null>(null);
   const [showCommissionModal, setShowCommissionModal] = useState(false);
+  const [saveAfterCommission, setSaveAfterCommission] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [linkedProfile, setLinkedProfile] = useState<ProfileWithEmail | null>(null);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
@@ -207,15 +208,60 @@ export default function AfiliadoEditPage() {
 
   const savedRate = savedAffiliate?.commission_rate ?? 0;
 
+  // Campo vazio não é 0%: para zerar, é preciso digitar 0
+  const rateChanged = !!savedAffiliate && commissionRate !== '' && Number(commissionRate) !== savedRate;
+
   const handleSave = () => {
-    const payload = getValidatedPayload();
-    if (!payload) return;
-    // Mudou a %: antes de salvar, pergunta a partir de quando ela vale
-    if (savedAffiliate && (payload.commission_rate ?? 0) !== savedRate) {
+    if (!getValidatedPayload()) return;
+    if (rateChanged) {
+      setSaveAfterCommission(true);
       setShowCommissionModal(true);
       return;
     }
     saveAffiliate(true);
+  };
+
+  /** Saiu do campo com outra %: pergunta na hora a partir de quando ela vale. */
+  const handleCommissionBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    // Indo para Salvar ou Voltar, quem decide é o botão; indo para a janela, ela já está aberta
+    if (e.relatedTarget?.closest('[data-form-actions], [role="dialog"]')) return;
+    if (savedAffiliate && commissionRate === '') setCommissionRate(savedAffiliate.commission_rate?.toString() ?? '');
+    if (!rateChanged) return;
+    if (!getValidatedPayload()) return;
+    setSaveAfterCommission(false);
+    setShowCommissionModal(true);
+  };
+
+  const handleCommissionCancel = () => {
+    setShowCommissionModal(false);
+    setCommissionRate(savedAffiliate?.commission_rate?.toString() ?? '');
+  };
+
+  /** Atualiza só a comissão na tela, sem mexer no que está sendo digitado nos outros campos. */
+  const handleCommissionSaved = async (startsOn: string) => {
+    setShowCommissionModal(false);
+    try {
+      const res = await fetch(`/api/affiliates/${currentAffiliateId}`);
+      if (!res.ok) throw new Error('Erro ao buscar afiliado');
+      const { data } = await res.json();
+      setSavedAffiliate(data.affiliate);
+      setCommissionRate(data.affiliate.commission_rate?.toString() ?? '');
+      setNextRate(data.nextRate ?? null);
+    } catch (error) {
+      console.error(error);
+      addToast({ message: 'A comissão foi salva, mas a tela não atualizou. Recarregue a página.', type: 'error' });
+      return;
+    }
+    if (saveAfterCommission) {
+      await saveAffiliate(true);
+      return;
+    }
+    addToast({
+      message: startsOn > todayLocal()
+        ? `Marcado: muda para ${formatNumber(Number(commissionRate))}% em ${formatDate(startsOn)}.`
+        : 'Comissão atualizada!',
+      type: 'success',
+    });
   };
 
   const handleCancelNextRate = async () => {
@@ -574,6 +620,7 @@ export default function AfiliadoEditPage() {
                 type='number'
                 value={commissionRate}
                 onChange={(e) => setCommissionRate(e.target.value)}
+                onBlur={handleCommissionBlur}
                 disabled={loadingAffiliate}
                 suffix={<span className="text-sm text-muted">%</span>}
               />
@@ -702,7 +749,8 @@ export default function AfiliadoEditPage() {
 
         <hr className="ui-divider my-8" />
 
-        <div className="mt-3 flex flex-wrap gap-3">
+        {/* preventDefault: no Safari, clicar num botão tira o foco do campo sem dizer para onde ele foi */}
+        <div className="mt-3 flex flex-wrap gap-3" data-form-actions onMouseDown={(e) => e.preventDefault()}>
           <Button onClick={handleSave} disabled={saving} className="w-auto gap-2 px-6">
             <FontAwesomeIcon icon={faSave} />
             {saving
@@ -728,16 +776,13 @@ export default function AfiliadoEditPage() {
       {savedAffiliate && (
         <CommissionChangeModal
           isOpen={showCommissionModal}
-          onClose={() => setShowCommissionModal(false)}
+          onClose={handleCommissionCancel}
           affiliateId={savedAffiliate.id}
           affiliateName={name}
           currentRate={savedRate}
           newRate={Number(commissionRate) || 0}
           minDate={(getAffiliateDataStartDate(savedAffiliate.created_at) ?? savedAffiliate.created_at).slice(0, 10)}
-          onSaved={() => {
-            setShowCommissionModal(false);
-            saveAffiliate(true);
-          }}
+          onSaved={handleCommissionSaved}
         />
       )}
 
