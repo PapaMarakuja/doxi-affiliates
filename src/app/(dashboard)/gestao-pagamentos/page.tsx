@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { faInbox, faClockRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { faInbox, faClockRotateLeft, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { SegmentedControl } from "@/src/components/ui/SegmentedControl";
+import { AffiliateBalances } from "./AffiliateBalances";
 import { PayoutsManagement } from "./PayoutsManagement";
 import { WithdrawalsQueue } from "./WithdrawalsQueue";
 
-type Tab = "requests" | "legacy";
+type Tab = "requests" | "affiliates" | "legacy";
 
 export default function GestaoPagamentosPage() {
   const [tab, setTab] = useState<Tab>("requests");
@@ -18,20 +19,23 @@ export default function GestaoPagamentosPage() {
           <h2 className="page-title">Gestão de Pagamentos</h2>
           <p className="page-subtitle">Saques solicitados pelos afiliados. Prazo: 2 dias úteis.</p>
         </div>
-        <div className="w-full sm:w-[360px]">
+        <div className="w-full sm:w-[480px]">
           <SegmentedControl<Tab>
             value={tab}
             onChange={setTab}
             options={[
               { value: "requests", label: "Solicitações", icon: faInbox },
-              { value: "legacy", label: "Histórico anterior", icon: faClockRotateLeft },
+              { value: "affiliates", label: "Por afiliado", icon: faUsers },
+              { value: "legacy", label: "Histórico", icon: faClockRotateLeft },
             ]}
           />
         </div>
       </div>
 
       <div key={tab} className="view-enter">
-        {tab === "requests" ? <WithdrawalsQueue /> : <PayoutsManagement />}
+        {tab === "requests" && <WithdrawalsQueue />}
+        {tab === "affiliates" && <AffiliateBalances />}
+        {tab === "legacy" && <PayoutsManagement />}
       </div>
     </div>
   );

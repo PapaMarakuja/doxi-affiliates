@@ -133,7 +133,7 @@ export default function DashboardContent() {
 
 
   // Stats derivados dos dados reais
-  const stats: { id: string; label: string; icon: IconDefinition; value: string; tone: MetricTone; variant?: MetricVariant; hint?: string }[] = [
+  const stats: { id: string; label: string; icon: IconDefinition; value: string; tone: MetricTone; variant?: MetricVariant; hint?: React.ReactNode }[] = [
     {
       id: 'active-coupons',
       label: 'Cupons Ativos',
@@ -167,7 +167,12 @@ export default function DashboardContent() {
       label: 'Comissões Totais',
       icon: faCoins,
       value: dashData ? formatCurrency(dashData.stats.totalCommissions) : '—',
-      hint: dashData ? formatCommissionSplit(dashData.stats.totalCommissions, dashData.stats.totalCommissionsPending) : undefined,
+      hint: dashData && (
+        <dl className='stat-card-split'>
+          <div><dt>Pago</dt><dd>{formatCurrency(dashData.stats.totalCommissionsPaid)}</dd></div>
+          <div><dt>Pendente</dt><dd>{formatCurrency(dashData.stats.totalCommissions - dashData.stats.totalCommissionsPaid)}</dd></div>
+        </dl>
+      ),
       tone: 'green',
       variant: 'highlight',
     },

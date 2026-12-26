@@ -27,8 +27,9 @@ export interface DashboardData {
     activeCoupons: number;
     totalCommissions: number;
     monthlyCommissions: number;
-    /** Parte das comissões ainda nos 7 dias de garantia (pode ser reembolsada). */
-    totalCommissionsPending: number;
+    /** Parte das comissões já paga ao afiliado (saques pagos + pagamentos antigos). O resto está pendente. */
+    totalCommissionsPaid: number;
+    /** Parte das comissões do mês ainda nos 7 dias de garantia (pode ser reembolsada). */
     monthlyCommissionsPending: number;
     totalRevenue: number;
     monthlyRevenue: number;

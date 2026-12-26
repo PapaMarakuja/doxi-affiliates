@@ -95,6 +95,26 @@
   color: var(--text-muted);
 }
 
+/* Total quebrado em partes, embaixo do valor */
+.stat-card-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+}
+
+.stat-card-split dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+}
+
+.stat-card--highlight .stat-card-split dd {
+  color: var(--navy);
+}
+
 .stat-card-icon {
   position: absolute;
   top: 22px;
