@@ -12,6 +12,7 @@ import type {
   NuvemshopProductInfo,
   NuvemshopProductUrl,
   NuvemshopProductVariants,
+  NuvemshopShowcaseProduct,
 } from "@/src/types";
 import { gradeOf, storeCategoryPath } from "@/src/lib/utils";
 
@@ -319,6 +320,27 @@ export class NuvemshopService implements IStoreService {
       endpoint = nextPage?.replace(this.baseUrl, "");
     }
     return items;
+  }
+
+  /** Produtos publicados com alguma variante disponível; `variants` traz só as que têm estoque. */
+  async getProductsInStock(): Promise<
+    { id: number; name: string; price: number; image_url: string | null; url: string; variants: { id: number }[] }[]
+  > {
+    const products = await this.listAll<NuvemshopShowcaseProduct>(
+      "/products?per_page=200&published=true&fields=id,name,canonical_url,images,variants"
+    );
+    return products.flatMap((p) => {
+      const variants = p.variants.filter((v) => v.stock === null || v.stock > 0);
+      if (variants.length === 0 || !p.canonical_url) return [];
+      return [{
+        id: p.id,
+        name: p.name.pt ?? Object.values(p.name)[0] ?? "",
+        price: Math.min(...variants.map((v) => Number(v.promotional_price ?? v.price ?? 0))),
+        image_url: p.images[0]?.src ?? null,
+        url: p.canonical_url,
+        variants: variants.map((v) => ({ id: v.id })),
+      }];
+    });
   }
 
   /** O catálogo inteiro com preço cheio, foto e a pasta de cada produto. */

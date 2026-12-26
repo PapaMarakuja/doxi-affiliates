@@ -23,8 +23,10 @@ import { Card } from '@/src/components/ui/Card';
 import { Button } from '@/src/components/ui/Button';
 import { DashboardCharts } from './DashboardCharts';
 import { AdminOverview } from './AdminOverview';
+import { AchievementsHome, FirstSteps } from './AffiliateHome';
+import { useNavigation } from '@/src/contexts/NavigationContext';
 import { MetricCard, type MetricTone, type MetricVariant } from '@/src/components/ui/MetricCard';
-import { formatCommissionSplit, formatCurrency, formatDate, formatNumber, getAffiliateLink } from '@/src/lib/utils';
+import { formatCommissionSplit, formatCurrency, formatDate, formatNumber, getAffiliateLink, getFeaturedCoupon } from '@/src/lib/utils';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -37,6 +39,7 @@ const AFFILIATE_VISIBLE_STATS = new Set([
 
 export default function DashboardContent() {
   const { addToast } = useToast();
+  const { navigate } = useNavigation();
   const [syncing, setSyncing] = useState(false);
   const [fullSyncing, setFullSyncing] = useState(false);
   const [lastSyncSuccess, setLastSyncSuccess] = useState(false);
@@ -182,8 +185,7 @@ export default function DashboardContent() {
     : stats.filter((stat) => AFFILIATE_VISIBLE_STATS.has(stat.id));
 
 
-  const featuredCoupon = benefitsData?.coupons.find(c => c.active && c.discount_percentage !== null) ||
-    (benefitsData?.coupons && benefitsData.coupons.length > 0 ? benefitsData.coupons[0] : null);
+  const featuredCoupon = getFeaturedCoupon(benefitsData?.coupons ?? []);
 
   const handleCopyLink = () => {
     if (!featuredCoupon) return;
@@ -207,6 +209,13 @@ export default function DashboardContent() {
           />
         ))}
       </div>
+
+      {dashData && !isAdmin && (
+        <>
+          <FirstSteps hasSales={dashData.stats.couponSales > 0} />
+          <AchievementsHome />
+        </>
+      )}
 
       {/* CARD DE DIVULGAÇÃO DO LINK DE AFILIADO */}
       {(initialLoading || (!isAdmin && featuredCoupon)) && (
@@ -283,6 +292,7 @@ export default function DashboardContent() {
                     <FontAwesomeIcon icon={faCircleCheck} className="mr-1.5 text-xs" />
                     Cupom aplicado automaticamente
                   </div>
+                  <Button type="button" outline onClick={() => navigate('/divulgar')}>Pegar fotos e legendas prontas</Button>
                 </div>
               </div>
             )

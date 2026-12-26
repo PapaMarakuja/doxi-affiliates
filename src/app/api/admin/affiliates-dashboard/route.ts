@@ -118,7 +118,8 @@ export async function GET(request: Request) {
           const achs = groups[key];
           const deduplicated = new Set();
           achs.forEach(a => {
-            if (a.achievement_definitions) {
+            // Cupom e medalha não são dinheiro a pagar
+            if (a.achievement_definitions?.reward_type === "bonus_cash") {
               if (a.achievement_definitions.is_repeatable) {
                 if (!deduplicated.has(a.achievement_id)) {
                   deduplicated.add(a.achievement_id);

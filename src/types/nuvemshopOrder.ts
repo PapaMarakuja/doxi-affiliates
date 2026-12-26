@@ -64,6 +64,16 @@ export interface NuvemshopCatalogProduct {
   variants: { price: string | null }[];
 }
 
+/** GET /products com os campos usados na vitrine do afiliado. */
+export interface NuvemshopShowcaseProduct {
+  id: number;
+  name: Record<string, string>;
+  canonical_url: string | null;
+  images: { src: string }[];
+  /** `stock` null = estoque sem controle (sempre disponível). */
+  variants: { id: number; price: string | null; promotional_price: string | null; stock: number | null }[];
+}
+
 /** Shape esperado da entidade "Order" na API da Nuvemshop. */
 export interface NuvemshopOrder {
   id: number;

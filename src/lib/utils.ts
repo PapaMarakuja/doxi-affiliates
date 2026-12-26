@@ -17,9 +17,59 @@ export function getAffiliateDataStartDate(affiliateCreatedAt: string | null | un
   const startOfMonth = new Date(createdAt.getFullYear(), createdAt.getMonth(), 1);
   return startOfMonth.toISOString();
 }
-/** Nuvemshop coupon link: opening it saves the coupon in the browser and applies it on add-to-cart. */
-export function getAffiliateLink(couponCode: string): string {
-  return `https://doxiwear.com/discount/${encodeURIComponent(couponCode)}`;
+/**
+ * Link com cupom: a loja guarda o código no navegador e aplica quando o cliente põe algo no carrinho.
+ * Com `productUrl` abre direto no produto (`?cupom=`); sem, abre a página inicial.
+ */
+export function getAffiliateLink(couponCode: string, productUrl?: string): string {
+  if (!productUrl) return `https://doxiwear.com/discount/${encodeURIComponent(couponCode)}`;
+  const url = new URL(productUrl);
+  url.searchParams.set("cupom", couponCode);
+  return url.toString();
+}
+
+/** O cupom que o afiliado divulga: ativo e, de preferência, com desconto. */
+export function getFeaturedCoupon<T extends { active: boolean; discount_percentage: number | null }>(coupons: T[]): T | null {
+  const active = coupons.filter((c) => c.active);
+  return active.find((c) => c.discount_percentage !== null) ?? active[0] ?? null;
+}
+
+export type CaptionStyle = "friendly" | "direct" | "stories";
+
+/** Legenda pronta. O código vai sempre escrito (o link pode se perder no caminho) e #publi identifica a propaganda. */
+export function shareCaption(
+  style: CaptionStyle,
+  product: { name: string; price: number; url: string },
+  coupon: { code: string; discount_percentage: number | null }
+): string {
+  const link = getAffiliateLink(coupon.code, product.url);
+  const discount = coupon.discount_percentage ? ` e ganhe ${coupon.discount_percentage}% de desconto` : "";
+  const offer = `Use meu cupom ${coupon.code}${discount}`;
+
+  if (style === "stories") return `${product.name} 🐾\n${offer}\n\n#publi`;
+  if (style === "direct") return `${product.name}: ${formatCurrency(product.price)}\n${offer}:\n${link}\n\n#publi`;
+  return `Olha que fofura que eu achei na Doxi! 🐾\n\n${product.name}\n\n${offer}:\n${link}\n\n#publi`;
+}
+
+/** Senha aleatória com pelo menos um caractere de cada tipo. */
+export function generatePassword(length = 20): string {
+  const groups = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789", "!@#$%&*"];
+  const all = groups.join("");
+  for (;;) {
+    const random = crypto.getRandomValues(new Uint32Array(length));
+    const password = Array.from(random, (n) => all[n % all.length]).join("");
+    if (groups.every((group) => [...password].some((char) => group.includes(char)))) return password;
+  }
+}
+
+/** Mensagem que o admin manda pro afiliado com os dados de acesso. */
+export function inviteMessage(name: string, username: string, password: string, origin: string): string {
+  return [
+    `Oi, ${name}! 🐾 Seu acesso ao DoxiClub, o portal de afiliados da Doxi, está pronto.`,
+    "Lá você vê suas vendas e comissões, pega fotos e legendas prontas para divulgar e pede seu saque.",
+    `Entrar: ${origin}/login\nUsuário: ${username}\nSenha: ${password}`,
+    "No primeiro acesso, complete seu e-mail, telefone e chave Pix para receber.",
+  ].join("\n\n");
 }
 
 export function formatCurrency(value: number) {

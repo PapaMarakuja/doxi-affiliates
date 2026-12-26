@@ -1,19 +1,23 @@
 "use client";
 
 import React, { createContext, useContext } from "react";
-import { Profile } from "@/src/types";
+import type { Affiliate, Profile } from "@/src/types";
 import { User } from "@supabase/supabase-js";
 
 interface UserContextValue {
   user: User;
   profile: Profile;
+  /** null pra admin. Atualiza quando o perfil é salvo. */
+  affiliate: Affiliate | null;
+  /** Abre "Meu Perfil"; `true` já entra editando. */
+  openProfile: (startInEditMode?: boolean) => void;
 }
 
 const UserContext = createContext<UserContextValue | null>(null);
 
-export function UserProvider({ children, user, profile }: UserContextValue & { children: React.ReactNode }) {
+export function UserProvider({ children, ...value }: UserContextValue & { children: React.ReactNode }) {
   return (
-    <UserContext.Provider value={{ user, profile }}>
+    <UserContext.Provider value={value}>
       {children}
     </UserContext.Provider>
   );

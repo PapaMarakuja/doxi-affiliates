@@ -12,6 +12,7 @@ import { CouponLinkModal } from '@/src/components/ui/CouponLinkModal';
 import { CouponCreateModal } from '@/src/components/ui/CouponCreateModal';
 import { ProfileLinkModal } from '@/src/components/ui/ProfileLinkModal';
 import { AffiliateOrdersModal } from '@/src/components/ui/AffiliateOrdersModal';
+import { AffiliateInviteModal, type AffiliateAccess } from '@/src/components/ui/AffiliateInviteModal';
 import { useToast } from '@/src/contexts/ToastContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -27,6 +28,7 @@ import {
   faTag,
   faReceipt,
   faMoneyBillTransfer,
+  faPaperPlane,
 } from '@fortawesome/free-solid-svg-icons';
 import type { Affiliate, Coupon, ProfileWithEmail, PayoutMethod } from '@/src/types';
 import { returnRole } from '@/src/lib/utils';
@@ -76,6 +78,8 @@ export default function AfiliadoEditPage() {
   const [couponToEdit, setCouponToEdit] = useState<Coupon | null>(null);
   const [showLinkProfileModal, setShowLinkProfileModal] = useState(false);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [access, setAccess] = useState<AffiliateAccess | null>(null);
 
   const fetchAffiliate = useCallback(async () => {
     if (!currentAffiliateId) return;
@@ -257,7 +261,11 @@ export default function AfiliadoEditPage() {
     }
   };
 
-  const handleCopyClubLink = async (item: ProfileWithEmail) => {
+  const handleInviteAgain = async (item: ProfileWithEmail) => {
+    if (!item.temp_password) {
+      addToast({ message: 'Este perfil não tem senha temporária guardada.', type: 'error' });
+      return;
+    }
     try {
       let email = item.email;
 
@@ -273,12 +281,10 @@ export default function AfiliadoEditPage() {
       }
 
       const username = email ? email.split('@')[0] : (item.name || '');
-      const textToCopy = `Dados de Acesso - Doxi Affiliates\n\nUsuário: ${username}\nSenha: ${item.temp_password || ''}\n\nLink: ${window.location.origin}/login`;
-
-      await navigator.clipboard.writeText(textToCopy);
-      addToast({ message: "Link copiado!", type: "success" });
+      setAccess({ username, password: item.temp_password });
+      setShowInviteModal(true);
     } catch {
-      addToast({ message: "Erro ao copiar link.", type: "error" });
+      addToast({ message: "Erro ao buscar o usuário do afiliado.", type: "error" });
     }
   };
 
@@ -439,11 +445,18 @@ export default function AfiliadoEditPage() {
       style: { width: '1%' },
       render: (item) => (
         <RowActions>
-          <ActionButton icon={faCopy} tone="info" label="Copiar link para o clube" onClick={() => handleCopyClubLink(item)} />
+          <ActionButton icon={faPaperPlane} tone="info" label="Enviar convite de novo" onClick={() => handleInviteAgain(item)} />
         </RowActions>
       ),
     }
   ];
+
+  const handleOpenInvite = async () => {
+    const affiliateIdForInvite = await ensureAffiliateCreated(false);
+    if (!affiliateIdForInvite) return;
+    setAccess(null);
+    setShowInviteModal(true);
+  };
 
   const handleProfileLinked = (profile: ProfileWithEmail) => {
     setProfileId(profile.id);
@@ -583,15 +596,21 @@ export default function AfiliadoEditPage() {
                   Desvincular
                 </Button>
               ) : (
-                <Button
-                  outline
-                  size="sm"
-                  className="w-auto"
-                  onClick={handleOpenProfileModal}
-                  disabled={loadingAffiliate || saving}
-                >
-                  Vincular Perfil
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    outline
+                    size="sm"
+                    className="w-auto"
+                    onClick={handleOpenProfileModal}
+                    disabled={loadingAffiliate || saving}
+                  >
+                    Vincular Perfil
+                  </Button>
+                  <Button size="sm" className="w-auto" onClick={handleOpenInvite} disabled={loadingAffiliate || saving}>
+                    <FontAwesomeIcon icon={faPaperPlane} />
+                    Convidar
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -600,7 +619,7 @@ export default function AfiliadoEditPage() {
             ) : (
               <div className="empty-dashed">
                 {canManageAffiliateLinks
-                  ? 'Nenhum perfil vinculado a este afiliado.'
+                  ? 'Sem acesso ao portal: este afiliado ainda não vê as próprias vendas.'
                   : 'Salve o afiliado para habilitar vínculo de perfil.'}
               </div>
             )}
@@ -683,6 +702,22 @@ export default function AfiliadoEditPage() {
           onClose={() => setShowOrdersModal(false)}
           affiliateId={currentAffiliateId}
           affiliateName={name}
+        />
+      )}
+
+      {currentAffiliateId && name && (
+        <AffiliateInviteModal
+          key={loadingAffiliate ? 'loading' : currentAffiliateId}
+          isOpen={showInviteModal}
+          onClose={() => setShowInviteModal(false)}
+          affiliateId={currentAffiliateId}
+          affiliateName={name}
+          phone={contactPhone}
+          access={access}
+          onAccessCreated={(profile, createdAccess) => {
+            handleProfileLinked(profile);
+            setAccess(createdAccess);
+          }}
         />
       )}
 

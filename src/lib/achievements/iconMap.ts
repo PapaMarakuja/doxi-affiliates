@@ -20,6 +20,15 @@ import {
   faBullseye,
   faMedal,
   faCrown,
+  faPaw,
+  faBone,
+  faFire,
+  faFaceGrinHearts,
+  faHouse,
+  faTicket,
+  faShieldDog,
+  faBoxArchive,
+  faHandshake,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
@@ -45,6 +54,15 @@ export const iconMap: Record<string, IconDefinition> = {
   faBullseye,
   faMedal,
   faCrown,
+  faPaw,
+  faBone,
+  faFire,
+  faFaceGrinHearts,
+  faHouse,
+  faTicket,
+  faShieldDog,
+  faBoxArchive,
+  faHandshake,
 };
 
 export function getAchievementIcon(key: string | null | undefined, fallback: IconDefinition = faGift): IconDefinition {

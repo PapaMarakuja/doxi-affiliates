@@ -295,6 +295,37 @@ export async function sendPixKeyChangedEmail(to: string, affiliateName: string, 
   });
 }
 
+export interface RewardCouponEmailData {
+  affiliateId: string;
+  affiliateName: string;
+  contact: string;
+  achievement: string;
+  amount: number;
+  appUrl: string;
+}
+
+/** Avisa a equipe que um afiliado resgatou um cupom de conquista (o cupom é criado à mão na loja). */
+export async function sendRewardCouponEmail(data: RewardCouponEmailData): Promise<void> {
+  const transporter = getTransporter();
+  await transporter.sendMail({
+    from: `"DoxiClub Portal" <${process.env.SMTP_USER}>`,
+    to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
+    subject: `Enviar cupom de R$ ${data.amount} para ${data.affiliateName}`,
+    html: withdrawalLayout(
+      'Conquista resgatada',
+      [
+        ['Afiliado', escapeHtml(data.affiliateName)],
+        ['Contato', escapeHtml(data.contact)],
+        ['Conquista', escapeHtml(data.achievement)],
+        ['Cupom', `R$ ${data.amount}`],
+      ],
+      '<p style="margin:0;font-size:14px">Crie o cupom na loja e envie para o afiliado.</p>',
+      `${data.appUrl}/afiliados/${data.affiliateId}`,
+      'Abrir afiliado',
+    ),
+  });
+}
+
 // ─────────────────────────────────────────────────────────────
 // Suporte
 // ─────────────────────────────────────────────────────────────

@@ -22,21 +22,12 @@ export async function GET(request: Request) {
       const affiliateService = new AffiliateService();
       const affiliate = await affiliateService.getAffiliateByUserId(authData.user.id);
 
-      // Para o afiliado, retornamos as definições + suas conquistas específicas
-      const [defResult, affResult] = await Promise.all([
-        achievementsService.getAchievements(),
-        affiliate ? achievementsService.getAffiliateAchievements(affiliate.id) : Promise.resolve({ data: [], error: null })
-      ]);
+      if (!affiliate) return Response.json({ error: "Afiliado não encontrado." }, { status: 404 });
 
-      if (defResult.error) return Response.json({ error: defResult.error }, { status: 500 });
-      if (affResult.error) return Response.json({ error: affResult.error }, { status: 500 });
-
-      return Response.json({ 
-        data: {
-          definitions: defResult.data,
-          affiliateAchievements: affResult.data
-        }
-      });
+      // Para o afiliado: as conquistas e o avanço dele em cada uma
+      const result = await achievementsService.getAffiliateOverview(affiliate.id);
+      if (result.error) return Response.json({ error: result.error }, { status: 500 });
+      return Response.json({ data: result.data });
     }
 
   } catch (error) {

@@ -30,7 +30,8 @@ const pageTitles: Record<string, string> = {
   '/calculadora': 'Calculadora de preços',
   '/suporte': 'Suporte',
   '/gerenciar-conquistas': 'Conquistas',
-  '/brindes': 'Brindes',
+  '/brindes': 'Conquistas',
+  '/divulgar': 'Divulgar',
   '/pagamentos': 'Pagamentos',
   '/minhas-vendas': 'Minhas Vendas',
 };
@@ -119,7 +120,7 @@ export default function DashboardLayout({ children, user, profile, affiliate }: 
   return (
     <ToastProvider>
       <ConfirmDialogProvider>
-        <UserProvider user={user} profile={profile}>
+        <UserProvider user={user} profile={profile} affiliate={displayAffiliate ?? null} openProfile={handleOpenProfileModal}>
           <SidebarMenuProvider role={displayProfile.role}>
             <NavigationProvider>
               <DashboardSidebar

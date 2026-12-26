@@ -14,4 +14,5 @@ export * from "./restockSubscription";
 export * from "./shipping";
 export * from "./pricing";
 export * from "./product";
+export * from "./showcase";
 export * from "./withdrawal";

@@ -171,3 +171,155 @@
   background: var(--text-muted);
   border-radius: 999px;
 }
+
+.progress-fill--brand {
+  background: var(--pink-dark);
+}
+
+/* ── Estante de medalhas: faixa de insígnias, detalhes no hover ── */
+.medal-shelf {
+  overflow-x: clip; /* balões fechados das bordas não criam rolagem lateral */
+}
+
+.medal-strip {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  padding: 4px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.medal {
+  position: relative;
+}
+
+.medal.is-open {
+  z-index: 10;
+}
+
+/* Só transition (nada de keyframes): se o mouse sai no meio, volta do ponto em que estava */
+.medal-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  transition: background-color 200ms ease-out;
+}
+
+.medal.is-open .medal-button {
+  background: color-mix(in srgb, var(--text-main) 8%, transparent);
+}
+
+.medal-art {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  color: var(--medal-color);
+}
+
+.medal-art > svg {
+  grid-area: 1 / 1;
+}
+
+.medal-art--big {
+  font-size: 64px;
+}
+
+/* Metade sombreada do desenho */
+.medal-shade {
+  color: color-mix(in srgb, var(--medal-color) 70%, var(--navy));
+  clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%);
+}
+
+.medal-button .medal-art {
+  transition: transform 300ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.medal.is-open .medal-button .medal-art {
+  transform: scale(1.15);
+}
+
+.medal-count {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  min-width: 16px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  color: var(--text-main);
+  background: var(--input-bg);
+  border-radius: 999px;
+}
+
+.medal-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 256px;
+  padding: 22px 16px 18px;
+  text-align: center;
+  text-wrap: balance;
+  visibility: hidden;
+  background: var(--dropdown-bg);
+  border: 1px solid color-mix(in srgb, var(--text-main) 16%, var(--dropdown-bg));
+  border-radius: 14px;
+  box-shadow: var(--dropdown-shadow);
+  opacity: 0;
+  transform: translateX(calc(-50% + var(--tip-shift, 0px)));
+  translate: 0 6px;
+  scale: 0.96;
+  transform-origin: 50% 100%;
+  transition-timing-function: ease-out;
+  transition-duration: 180ms;
+  transition-property: opacity, visibility, translate, scale;
+}
+
+/* Ponte invisível: dá pra levar o mouse da insígnia até o cartão */
+.medal-tip::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 12px;
+  content: "";
+}
+
+.medal-tip--below {
+  top: calc(100% + 8px);
+  bottom: auto;
+  translate: 0 -6px;
+  transform-origin: 50% 0;
+}
+
+.medal-tip--below::after {
+  top: auto;
+  bottom: 100%;
+}
+
+.medal.is-open .medal-tip {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+.medal-name {
+  margin: 2px 0 4px;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: var(--text-main);
+}

@@ -17,14 +17,14 @@ export interface AchievementDefinition {
   is_repeatable: boolean;
   sort_order: number;
   reset_period: ResetPeriod;
-  reset_day: number;
+  reset_day: number | null;
   created_at?: string;
 }
 
 export interface AffiliateAchievement {
   id: string;
   affiliate_id: string;
-  achievement_id: number;
+  achievement_id: string;
   unlocked_at: string;
   reward_claimed: boolean;
   reward_claimed_at: string | null;
@@ -33,6 +33,28 @@ export interface AffiliateAchievement {
   // Relacionamento opcional (quando você faz o .select('*, achievement_definitions(*)'))
   achievement_definitions?: AchievementDefinition;
 }
+
+/** Avanço do afiliado numa conquista (calculado, não é coluna do banco). */
+export interface AchievementProgress {
+  achievement_id: string;
+  value: number;
+  unlocked: boolean;
+  claimed: boolean;
+  /** Data de cada vez em que a meta foi batida, da mais nova pra mais antiga: uma por mês nas mensais, no máximo uma nas vitalícias. */
+  medals: string[];
+  /** Meta grande ainda longe: o servidor manda a conquista sem nome nem valor. */
+  secret: boolean;
+}
+
+/** Resposta de GET /api/achievements pro afiliado. */
+export interface AffiliateAchievementsData {
+  definitions: AchievementDefinition[];
+  progress: AchievementProgress[];
+  /** Metas batidas no mês passado e ainda não resgatadas. */
+  lastMonth: AchievementProgress[];
+  stats: { totalSales: number; totalCommission: number; monthSales: number };
+}
+
 // API response of GET /api/admin/affiliates-dashboard (not a DB entity)
 export interface UnlockedAchievement extends Partial<AchievementDefinition> {
   unlocked_at: string;

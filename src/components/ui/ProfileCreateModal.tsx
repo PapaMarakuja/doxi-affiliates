@@ -9,31 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRotate, faCopy, faKey, faUser, faAt } from "@fortawesome/free-solid-svg-icons";
 import type { ProfileWithEmail } from "@/src/types";
 import { resolveAuthEmail } from "@/src/lib/auth/usernameResolver";
-
-function generateRandomPassword(length = 20): string {
-  const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const lower = "abcdefghijklmnopqrstuvwxyz";
-  const digits = "0123456789";
-  const special = "!@#$%&*";
-  const all = upper + lower + digits + special;
-
-  // Ensure at least one of each category
-  let password = "";
-  password += upper[Math.floor(Math.random() * upper.length)];
-  password += lower[Math.floor(Math.random() * lower.length)];
-  password += digits[Math.floor(Math.random() * digits.length)];
-  password += special[Math.floor(Math.random() * special.length)];
-
-  for (let i = password.length; i < length; i++) {
-    password += all[Math.floor(Math.random() * all.length)];
-  }
-
-  // Shuffle
-  return password
-    .split("")
-    .sort(() => Math.random() - 0.5)
-    .join("");
-}
+import { generatePassword } from "@/src/lib/utils";
 
 interface ProfileCreateModalProps {
   isOpen: boolean;
@@ -53,17 +29,17 @@ export function ProfileCreateModal({
 
   // User/Auth fields
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState(() => generateRandomPassword());
+  const [password, setPassword] = useState(() => generatePassword());
   const [name, setName] = useState("");
 
   const resetForm = useCallback(() => {
     setUsername("");
-    setPassword(generateRandomPassword());
+    setPassword(generatePassword());
     setName("");
   }, []);
 
   const handleRegeneratePassword = () => {
-    setPassword(generateRandomPassword());
+    setPassword(generatePassword());
     addToast({ message: "Nova senha gerada!", type: "info" });
   };
 

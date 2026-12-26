@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { Badge } from "@/src/components/ui/Badge";
 import { Card } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Button } from "@/src/components/ui/Button";
@@ -119,7 +120,10 @@ export default function AfiliadosPage() {
       sortable: true,
       render: (item) => (
         <div>
-          <div className="font-semibold text-main">{item.name}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-main">{item.name}</span>
+            {!item.profile_id && <Badge tone="warning">Sem acesso</Badge>}
+          </div>
           <div className="mt-0.5 text-xs text-muted">
             PIX: {item.pix_key || "Não cadastrada"}
           </div>
@@ -145,7 +149,7 @@ export default function AfiliadosPage() {
           >
             <FontAwesomeIcon icon={faTag} />
             <span className="coupon-chip-code">{firstCoupon.code}</span>
-            <span className="coupon-chip-badge">{firstCoupon.discount_percentage}%</span>
+            {firstCoupon.discount_percentage !== null && <span className="coupon-chip-badge">{firstCoupon.discount_percentage}%</span>}
           </div>
         );
       }

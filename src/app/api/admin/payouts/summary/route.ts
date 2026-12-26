@@ -30,7 +30,7 @@ export async function GET() {
         .range(from, to)
     );
     if (ordersError) throw new Error(ordersError);
-    const { data: allAchievements } = await supabase.from("affiliate_achievements").select("affiliate_id, unlocked_at, achievement_definitions(reward_value)");
+    const { data: allAchievements } = await supabase.from("affiliate_achievements").select("affiliate_id, unlocked_at, achievement_definitions(reward_type, reward_value)");
     const { data: allPayouts } = await supabase.from("payouts").select("affiliate_id, amount, status").not("status", "eq", "cancelled");
 
     let totalOwedCommission = 0;
@@ -60,7 +60,7 @@ export async function GET() {
       affAchs.forEach(a => {
         // Supabase types the relation as an array; at runtime it is a single object. flat() handles both.
         const definition = [a.achievement_definitions].flat()[0];
-        if (definition) affAchRewards += Number(definition.reward_value || 0);
+        if (definition?.reward_type === "bonus_cash") affAchRewards += Number(definition.reward_value || 0);
       });
 
       // Already paid/pending

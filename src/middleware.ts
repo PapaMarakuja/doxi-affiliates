@@ -11,6 +11,7 @@ const PROTECTED_PAGE_PREFIXES = [
   "/minhas-vendas",
   "/pagamentos",
   "/brindes",
+  "/divulgar",
   "/suporte",
   "/gerenciar-conquistas",
 ];

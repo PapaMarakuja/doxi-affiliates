@@ -16,7 +16,7 @@ import {
 import { Affiliate, Coupon } from '@/src/types';
 import { Skeleton } from './Skeleton';
 import { useToast } from '@/src/contexts/ToastContext';
-import { getAffiliateLink } from '@/src/lib/utils';
+import { getAffiliateLink, getFeaturedCoupon } from '@/src/lib/utils';
 import { CASHBACK_ANNOUNCED } from '@/src/lib/cashback';
 import Logo from '@/src/assets/images/doxi-club.png';
 import Image from 'next/image';
@@ -53,7 +53,7 @@ export function AffiliateBenefitsModal({ isOpen, onClose }: AffiliateBenefitsMod
   }
 
   const affiliate = data?.affiliate;
-  const featuredCoupon = data?.coupons.find(c => c.active && c.discount_percentage !== null) || (data?.coupons && data.coupons.length > 0 ? data.coupons[0] : null);
+  const featuredCoupon = getFeaturedCoupon(data?.coupons ?? []);
 
   return (
     <Modal
